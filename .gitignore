@@ -1,0 +1,14 @@
+# Sécurité Hackathon : NE JAMAIS publier de clé API ni la base SQLite Admin sur GitHub !
+.env
+*.env
+data/
+*.db
+*.sqlite3
+
+# Fichiers temporaires Python & espaces de démo modifiés
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+workspaces/

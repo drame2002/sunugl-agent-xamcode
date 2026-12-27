@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Présentation Officielle — SunuGL Agent (XamCode-GL • ISI Dieuppeul)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #05070d;
+      --surface: #0b0f19;
+      --surface-2: #111827;
+      --border: rgba(56, 189, 248, 0.16);
+      --text: #f8fafc;
+      --muted: #8b9bb4;
+      --cyan: #22d3ee;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Space Grotesk', system-ui, sans-serif;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(ellipse 70% 40% at 50% 0%, rgba(34, 211, 238, 0.11), transparent),
+        linear-gradient(rgba(56, 189, 248, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56, 189, 248, 0.025) 1px, transparent 1px);
+      background-size: 100% 100%, 34px 34px, 34px 34px;
+      color: var(--text);
+      line-height: 1.6;
+      padding-bottom: 64px;
+    }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+
+    .nav {
+      position: sticky; top: 0; z-index: 30; height: 64px; padding: 0 28px;
+      background: rgba(5, 7, 13, 0.9); backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .btn {
+      text-decoration: none; font-weight: 700; font-size: 13px; padding: 9px 18px; border-radius: 10px;
+      display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;
+    }
+    .btn-agent { background: linear-gradient(135deg, #06b6d4, #10b981); color: #041016; }
+    .btn-ghost { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); }
+
+    .container { max-width: 1060px; margin: 0 auto; padding: 40px 24px 0; display: flex; flex-direction: column; gap: 28px; }
+    .hero { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    .tag {
+      font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700;
+      padding: 5px 14px; border-radius: 999px; background: rgba(34,211,238,0.12);
+      border: 1px solid rgba(34,211,238,0.35); color: var(--cyan);
+    }
+    .hero h1 { font-size: clamp(28px, 4vw, 42px); font-weight: 700; letter-spacing: -0.03em; line-height: 1.15; max-width: 820px; }
+    .hero p { max-width: 700px; color: var(--muted); font-size: 15.5px; }
+
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 26px; }
+    .card h2 { font-size: 19px; font-weight: 700; margin-bottom: 16px; color: var(--cyan); }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 14px; }
+    .sub-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+    .sub-card h3 { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+    .sub-card p { font-size: 13px; color: var(--muted); }
+
+    .pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .tool-pill {
+      font-family: 'JetBrains Mono', monospace; font-size: 11.5px; padding: 5px 11px; border-radius: 8px;
+      background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.3); color: var(--emerald);
+    }
+  </style>
+</head>
+<body>
+  <nav class="nav">
+    <div style="display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;">
+      <span>SunuGL <span style="color:var(--cyan);">Agent</span></span>
+      <span class="mono" style="font-size:11px;color:var(--muted);">• XamCode-GL (ISI Dieuppeul)</span>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center;">
+      <a href="/presentation.pptx" class="btn btn-ghost">Télécharger PowerPoint (.pptx)</a>
+      <a href="/" class="btn btn-agent">Ouvrir l'Agent en Direct →</a>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <span class="tag">HACKATHON AGENTS IA (TECH GALSEN × AMEA) • FILIÈRE GÉNIE LOGICIEL</span>
+      <h1>L'Agent IA autonome qui exécute, vérifie et construit vos projets logiciels</h1>
+      <p>
+        Conçu par l'équipe <b>XamCode-GL (ISI Dieuppeul)</b> : contrairement à un chatbot qui se contente d'afficher du texte, <b>SunuGL Agent</b> appelle de vrais outils système, crée de vraies bases SQLite, vérifie le code en sandbox et refuse les questions hors-sujet.
+      </p>
+    </section>
+
+    <section class="card">
+      <h2>1. Architecture de l'Agent (Les 4 Briques Techniques)</h2>
+      <div class="grid-4">
+        <div class="sub-card">
+          <div class="mono" style="font-size:10.5px;color:var(--cyan);margin-bottom:4px;">BRIQUE 01 • MODÈLE</div>
+          <h3>Cerveau Multi-Modèles</h3>
+          <p>Propulsé par Groq Cloud (rotation automatique sur 5 modèles contre les limites 429) et compatible Google Gemini.</p>
+        </div>
+        <div class="sub-card">
+          <div class="mono" style="font-size:10.5px;color:var(--emerald);margin-bottom:4px;">BRIQUE 02 • INSTRUCTIONS</div>
+          <h3>Garde-fou Génie Logiciel</h3>
+          <p>Double filtre strict : bloque immédiatement toute question hors-sujet (cuisine, sport, politique…) pour rester 100 % métier.</p>
+        </div>
+        <div class="sub-card">
+          <div class="mono" style="font-size:10.5px;color:var(--amber);margin-bottom:4px;">BRIQUE 03 • 6 OUTILS</div>
+          <h3>Actions Réelles en Direct</h3>
+          <p>Exécute le code en sandbox, crée et interroge <code>projet.db</code> (SQLite3), génère des sites web live et audite GitHub.</p>
+        </div>
+        <div class="sub-card">
+          <div class="mono" style="font-size:10.5px;color:var(--cyan);margin-bottom:4px;">BRIQUE 04 • MÉMOIRE</div>
+          <h3>Boucle ReAct & Contre-Audit</h3>
+          <p>Mémoire multi-tours par session : si SQLite ou un test renvoie une erreur, l'agent lit l'erreur et se corrige tout seul.</p>
+        </div>
+      </div>
+
+      <div class="pill-row">
+        <span class="tool-pill">execute_and_verify_code()</span>
+        <span class="tool-pill">update_code_editor_and_verify()</span>
+        <span class="tool-pill">design_and_build_database()</span>
+        <span class="tool-pill">query_live_database()</span>
+        <span class="tool-pill">generate_live_website()</span>
+        <span class="tool-pill">audit_public_github_repo()</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>2. Utilité Concrète au Sénégal & Qualité Ingénierie</h2>
+      <div class="grid-3">
+        <div class="sub-card">
+          <h3>Débogage Multi-Langages & OWASP</h3>
+          <p>Éditeur 100 % vierge : collez n'importe quel code (JS, Python, SQL, PHP, Java, C) pour repérer les bugs locaux (+221, apostrophe <code>N'Diaye</code>, failles XSS/SQLi) et vérifier le correctif.</p>
+        </div>
+        <div class="sub-card">
+          <h3>Cahier des Charges → Vraie BDD & Site</h3>
+          <p>À partir d'une demande client en français, l'agent crée les tables SQL réelles sur mesure, dessine le schéma UML et génère un site web interactif téléchargeable en <code>.ZIP</code>.</p>
+        </div>
+        <div class="sub-card">
+          <h3>Sécurité & Administration Privée</h3>
+          <p>Audit live de dépôts GitHub (`/100`, détection fuites <code>.env</code>), back-office `/admin` chiffré en PBKDF2-SHA256 et 0 clé API dans le code publié.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>3. L'Équipe XamCode-GL (ISI Dieuppeul) — Passage Jury (5 min)</h2>
+      <div class="grid-4">
+        <div class="sub-card">
+          <div class="mono" style="font-size:10.5px;color:var(--cyan);margin-bottom:4px;">L3 GL • 0:45 – 2:00</div>
+          <h3>Mamadou Dramé</h3>
+          <p><b>Chef d'équipe :</b> Architecture de l'Agent autonome, garde-fou anti-hors-sujet, Audit GitHub et Back-Office <code>/admin</code>.</p>
+        </div>
+        <div class="sub-card">
+          <div class="mono" style="font-size:10.5px;color:var(--emerald);margin-bottom:4px;">L2 GL • 2:00 – 3:15</div>
+          <h3>Lamine Haydara</h3>
+          <p><b>Multi-Langages & Sécurité :</b> Débogage live sur l'éditeur vierge, exécution sandbox, Diff Avant/Après et scanner OWASP.</p>
+        </div>
+        <div class="sub-card">
+          <div class="mono" style="font-size:10.5px;color:var(--amber);margin-bottom:4px;">L2 GL • 3:15 – 4:30</div>
+          <h3>Mouhamed Diop</h3>
+          <p><b>Bases SQL & Web Live :</b> Instanciation réelle SQLite3, schéma UML Mermaid, génération de site web et déploiement Cloud.</p>
+        </div>
+        <div class="sub-card">
+          <div class="mono" style="font-size:10.5px;color:var(--cyan);margin-bottom:4px;">L1 GL • 0:00 – 0:45</div>
+          <h3>Yaye Fatou Gueye</h3>
+          <p><b>Problématique Sénégal :</b> Besoins des étudiants GL et PME locales (+221, FCFA) et pédagogie bilingue Français / Wolof.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

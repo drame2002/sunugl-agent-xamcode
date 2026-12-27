@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: sunugl-studio-xamcode
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: SUNUGL_ADMIN_USER
+        value: xamcode
+      - key: SUNUGL_ADMIN_PASSWORD
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false

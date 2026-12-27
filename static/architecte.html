@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Architecte BDD & UML — SunuGL Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <style>
+    :root {
+      --bg: #070b14; --surface: #0f172a; --editor: #090d18;
+      --border: rgba(255, 255, 255, 0.09); --text: #f8fafc; --muted: #94a3b8;
+      --emerald: #10b981; --emerald-light: #34d399; --sky: #38bdf8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+    .nav {
+      height: 60px; padding: 0 28px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      background: rgba(7, 11, 20, 0.9); position: sticky; top: 0; z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #fff; font-weight: 800; font-size: 16px; }
+    .logo { width: 30px; height: 30px; border-radius: 8px; background: linear-gradient(135deg, #10b981, #059669); display: flex; align-items: center; justify-content: center; }
+    .nav-links { display: flex; gap: 6px; flex-wrap: wrap; }
+    .nav-link { text-decoration: none; color: var(--muted); font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 8px; }
+    .nav-link:hover, .nav-link.active { color: #fff; background: rgba(255,255,255,0.07); }
+
+    .container { max-width: 1160px; margin: 0 auto; padding: 28px 24px 60px; display: flex; flex-direction: column; gap: 20px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 22px; }
+    h1 { font-size: 24px; font-weight: 800; margin-bottom: 6px; }
+
+    textarea, select, input[type="text"] {
+      font-family: inherit; background: var(--editor); border: 1px solid var(--border);
+      color: var(--text); border-radius: 9px; padding: 10px 14px; font-size: 13.5px; outline: none;
+    }
+    textarea:focus, select:focus, input:focus { border-color: var(--sky); }
+
+    .btn {
+      font-family: inherit; cursor: pointer; border: 1px solid transparent; border-radius: 9px;
+      padding: 10px 18px; font-size: 13.5px; font-weight: 700; display: inline-flex; align-items: center; gap: 8px; text-decoration: none;
+    }
+    .btn-primary { background: linear-gradient(135deg, #0ea5e9, #0284c7); color: #fff; }
+    .btn-green { background: linear-gradient(135deg, #10b981, #059669); color: #fff; }
+    .btn-chip { background: rgba(255,255,255,0.05); border-color: var(--border); color: var(--muted); font-size: 12px; padding: 6px 11px; font-weight: 600; }
+    .btn-chip:hover { color: #fff; background: rgba(255,255,255,0.1); }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 920px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    table.db-table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 10px; }
+    table.db-table th, table.db-table td { border: 1px solid var(--border); padding: 7px 10px; text-align: left; }
+    table.db-table th { background: rgba(56,189,248,0.1); color: var(--sky); }
+
+    pre.code-block {
+      background: #050811; border: 1px solid var(--border); border-radius: 9px; padding: 12px;
+      font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.55;
+      overflow-x: auto; max-height: 300px; overflow-y: auto; white-space: pre-wrap; color: #e2e8f0;
+    }
+    .mermaid-wrap { background: #090d18; border: 1px solid var(--border); border-radius: 10px; padding: 16px; overflow-x: auto; text-align: center; }
+  </style>
+</head>
+<body>
+  <nav class="nav">
+    <a href="/" class="brand"><div class="logo">⚡</div><span>SunuGL Studio</span></a>
+    <div class="nav-links">
+      <a href="/" class="nav-link">Accueil</a>
+      <a href="/debug" class="nav-link">Debug Multi-Langages</a>
+      <a href="/architecte" class="nav-link active">Architecte BDD & UML</a>
+      <a href="/audit" class="nav-link">Audit GitHub</a>
+      <a href="/presentation" class="nav-link">Équipe</a>
+    </div>
+  </nav>
+
+  <div class="container">
+    <section class="card">
+      <h1>🏗️ Du Cahier des Charges à la Vraie Base de Données & Projet .ZIP</h1>
+      <p style="color:var(--muted);font-size:13.5px;margin-bottom:14px;">
+        Décrivez le besoin d'un client : l'Agent conçoit le modèle MCD/UML, <b>instancie réellement la base SQLite sur le serveur</b> (que vous pouvez interroger en direct) et assemble le code Backend.
+      </p>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+        <button class="btn btn-chip" onclick="setSample(1)">Exemple 1 : Clinique Médicale Dakar + Paiement Wave</button>
+        <button class="btn btn-chip" onclick="setSample(2)">Exemple 2 : Boutique & Livraison Thiak-Thiak FCFA</button>
+      </div>
+
+      <textarea id="briefInput" style="width:100%;min-height:92px;margin-bottom:12px;" placeholder="Ex : Un client à Dakar veut gérer sa clinique médicale : prise de rendez-vous des patients (+221), planning des médecins et règlement des consultations par Wave et Orange Money en FCFA..."></textarea>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span style="font-size:13px;color:var(--muted);">Stack API à générer :</span>
+          <select id="stackSelect">
+            <option value="python">Python (FastAPI)</option>
+            <option value="javascript">Node.js (Express)</option>
+            <option value="php">PHP 8 (PDO REST)</option>
+            <option value="java">Java (Spring Boot)</option>
+          </select>
+        </div>
+        <button class="btn btn-primary" id="btnBuild" onclick="generateProject()">⚡ Générer l'Architecture & Créer la BDD</button>
+      </div>
+    </section>
+
+    <div id="outputSection" style="display:none;flex-direction:column;gap:18px;">
+      <!-- BANDEAU TÉLÉCHARGEMENT ZIP -->
+      <section class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;border-color:rgba(16,185,129,0.4);">
+        <div>
+          <h2 id="projTitle" style="font-size:18px;">Projet généré</h2>
+          <p id="projSummary" style="font-size:13px;color:var(--muted);"></p>
+        </div>
+        <a href="/api/architect/download.zip" class="btn btn-green">📦 Télécharger tout le Projet (.ZIP)</a>
+      </section>
+
+      <!-- BASE DE DONNÉES RÉELLE INTERROGEABLE EN DIRECT -->
+      <section class="card">
+        <h3 style="font-size:16px;margin-bottom:6px;">🗄️ Base de Données SQLite réellement créée & peuplée sur le serveur</h3>
+        <p style="font-size:12.5px;color:var(--muted);margin-bottom:12px;">
+          Cliquez sur une table générée ou tapez n'importe quelle requête SQL en direct devant le jury :
+        </p>
+        <div id="tableTabs" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;"></div>
+
+        <div style="display:flex;gap:8px;margin-bottom:10px;">
+          <input type="text" id="liveSqlInput" style="flex:1;font-family:'JetBrains Mono',monospace;font-size:12.5px;" placeholder="SELECT * FROM ..." />
+          <button class="btn btn-primary" style="padding:8px 14px;" onclick="executeLiveSql()">▶ Exécuter ce SQL</button>
+        </div>
+        <div id="liveSqlResult"></div>
+      </section>
+
+      <div class="grid-2">
+        <!-- DIAGRAMME UML / MCD -->
+        <section class="card">
+          <h3 style="font-size:15.5px;margin-bottom:10px;">📐 Modèle Conceptuel de Données (MCD / ER)</h3>
+          <div id="mermaidBox" class="mermaid-wrap"></div>
+        </section>
+
+        <!-- USER STORIES & QUESTIONS SOUTENANCE -->
+        <section class="card">
+          <h3 style="font-size:15.5px;margin-bottom:10px;">📋 User Stories & Préparation Soutenance GL</h3>
+          <div id="storiesBox" style="font-size:13px;line-height:1.6;color:#cbd5e1;"></div>
+        </section>
+      </div>
+
+      <div class="grid-2">
+        <section class="card">
+          <h3 style="font-size:15px;margin-bottom:8px;">📄 Script SQL vérifié (<code>schema.sql</code>)</h3>
+          <pre id="sqlCodeBox" class="code-block"></pre>
+        </section>
+        <section class="card">
+          <h3 style="font-size:15px;margin-bottom:8px;">🚀 Code Backend API (<code id="apiFileLbl">app.py</code>)</h3>
+          <pre id="apiCodeBox" class="code-block"></pre>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    if (window.mermaid) {
+      mermaid.initialize({ startOnLoad: false, theme: "dark" });
+    }
+
+    function esc(s) { return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+
+    function setSample(n) {
+      const box = document.getElementById("briefInput");
+      if (n === 1) {
+        box.value = "Gestion d'une clinique médicale à Dakar (Dieuppeul) : inscription des patients avec numéro sénégalais +221, prise de rendez-vous avec les médecins par spécialité, tarification en FCFA et paiement sécurisé par Wave ou Orange Money avec numéro de transaction.";
+      } else {
+        box.value = "Gestion d'une boutique grossiste à Dakar avec catalogue de produits en FCFA, gestion des stocks, commandes clients et suivi des paiements Mobile Money et livraisons Thiak-Thiak.";
+      }
+    }
+
+    function renderRowsTable(rows) {
+      if (!rows || !rows.length) return `<p style="font-size:12.5px;color:var(--muted);">Aucune ligne retournée.</p>`;
+      const cols = Object.keys(rows[0]);
+      return `<table class="db-table"><thead><tr>${cols.map(c => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>` +
+        rows.map(r => `<tr>${cols.map(c => `<td>${esc(r[c])}</td>`).join("")}</tr>`).join("") +
+        `</tbody></table>`;
+    }
+
+    async function generateProject() {
+      const brief = document.getElementById("briefInput").value.trim();
+      const stack = document.getElementById("stackSelect").value;
+      if (!brief) { setSample(1); return generateProject(); }
+
+      const btn = document.getElementById("btnBuild");
+      btn.disabled = true; btn.textContent = "⏳ Conception UML & Création de la BDD SQL...";
+
+      try {
+        const res = await fetch("/api/architect/build", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ brief, stack })
+        });
+        const d = await res.json();
+        if (!res.ok) throw new Error(d.error || "Erreur génération");
+
+        document.getElementById("outputSection").style.display = "flex";
+        document.getElementById("projTitle").textContent = `✅ ${d.project_name} (${d.tables.length} tables SQL créées en ${d.duration_sec}s)`;
+        document.getElementById("projSummary").textContent = d.summary;
+        document.getElementById("sqlCodeBox").textContent = d.sql_script;
+        document.getElementById("apiFileLbl").textContent = d.api_filename;
+        document.getElementById("apiCodeBox").textContent = d.api_code;
+
+        // Onglets des tables SQL réelles
+        const tabs = document.getElementById("tableTabs");
+        tabs.innerHTML = "";
+        (d.tables || []).forEach((t, idx) => {
+          const b = document.createElement("button");
+          b.className = "btn btn-chip";
+          b.textContent = `📋 ${t.name} (${t.rows.length})`;
+          b.onclick = () => {
+            document.getElementById("liveSqlInput").value = `SELECT * FROM ${t.name};`;
+            document.getElementById("liveSqlResult").innerHTML = renderRowsTable(t.rows);
+          };
+          tabs.appendChild(b);
+          if (idx === 0) {
+            document.getElementById("liveSqlInput").value = `SELECT * FROM ${t.name};`;
+            document.getElementById("liveSqlResult").innerHTML = renderRowsTable(t.rows);
+          }
+        });
+
+        // User stories + Questions Jury
+        const stHtml = (d.user_stories || []).map(s => `<div style="margin-bottom:6px;">• ${esc(s)}</div>`).join("");
+        const qHtml = (d.jury_questions || []).map(q => `<div style="margin-top:8px;padding:8px;background:#090d18;border-radius:7px;font-size:12px;">🎓 ${esc(q)}</div>`).join("");
+        document.getElementById("storiesBox").innerHTML = `<strong>User Stories :</strong><div style="margin-top:6px;">${stHtml}</div><div style="margin-top:12px;"><strong>Questions Soutenance Jury :</strong>${qHtml}</div>`;
+
+        // Rendu Mermaid ER Diagram
+        const mBox = document.getElementById("mermaidBox");
+        if (window.mermaid && d.mermaid_er) {
+          try {
+            const { svg } = await mermaid.render("erSvg" + Date.now(), d.mermaid_er);
+            mBox.innerHTML = svg;
+          } catch (_) {
+            mBox.innerHTML = `<pre class="code-block">${esc(d.mermaid_er)}</pre>`;
+          }
+        } else {
+          mBox.innerHTML = `<pre class="code-block">${esc(d.mermaid_er)}</pre>`;
+        }
+      } catch (err) {
+        alert(err.message);
+      } finally {
+        btn.disabled = false; btn.textContent = "⚡ Générer l'Architecture & Créer la BDD";
+      }
+    }
+
+    async function executeLiveSql() {
+      const sql = document.getElementById("liveSqlInput").value.trim();
+      if (!sql) return;
+      const res = await fetch("/api/architect/query", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sql })
+      });
+      const d = await res.json();
+      if (!d.ok) {
+        document.getElementById("liveSqlResult").innerHTML = `<p style="color:#fb7185;font-size:13px;">${esc(d.error)}</p>`;
+        return;
+      }
+      document.getElementById("liveSqlResult").innerHTML =
+        `<p style="color:var(--emerald-light);font-size:12px;margin-bottom:6px;">✓ ${esc(d.message)}</p>` +
+        (d.rows.length ? renderRowsTable(d.rows) : "");
+    }
+
+    setSample(1);
+  </script>
+</body>
+</html>

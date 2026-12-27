@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Audit Live GitHub — SunuGL Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #070b14; --surface: #0f172a; --editor: #090d18;
+      --border: rgba(255, 255, 255, 0.09); --text: #f8fafc; --muted: #94a3b8;
+      --emerald: #34d399; --rose: #fb7185; --violet: #a78bfa;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+    .nav {
+      height: 60px; padding: 0 28px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; background: rgba(7, 11, 20, 0.9);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #fff; font-weight: 800; font-size: 16px; }
+    .logo { width: 30px; height: 30px; border-radius: 8px; background: linear-gradient(135deg, #10b981, #059669); display: flex; align-items: center; justify-content: center; }
+    .nav-links { display: flex; gap: 6px; flex-wrap: wrap; }
+    .nav-link { text-decoration: none; color: var(--muted); font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 8px; }
+    .nav-link:hover, .nav-link.active { color: #fff; background: rgba(255,255,255,0.07); }
+
+    .container { max-width: 980px; margin: 0 auto; padding: 36px 24px 60px; display: flex; flex-direction: column; gap: 20px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 24px; }
+    input[type="text"] {
+      flex: 1; background: var(--editor); border: 1px solid var(--border); color: #fff;
+      border-radius: 9px; padding: 11px 14px; font-size: 14px; outline: none;
+    }
+    input:focus { border-color: var(--violet); }
+    .btn {
+      cursor: pointer; border: none; border-radius: 9px; padding: 11px 20px;
+      font-size: 13.5px; font-weight: 700; background: linear-gradient(135deg, #8b5cf6, #6d28d9); color: #fff;
+    }
+    .score-circle {
+      width: 96px; height: 96px; border-radius: 50%;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      border: 4px solid var(--emerald); font-weight: 800; font-size: 26px; flex-shrink: 0;
+    }
+    .check-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-top: 16px; }
+    .check-pill { background: var(--editor); border: 1px solid var(--border); border-radius: 9px; padding: 10px 12px; font-size: 13px; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <nav class="nav">
+    <a href="/" class="brand"><div class="logo">⚡</div><span>SunuGL Studio</span></a>
+    <div class="nav-links">
+      <a href="/" class="nav-link">Accueil</a>
+      <a href="/debug" class="nav-link">Debug Multi-Langages</a>
+      <a href="/architecte" class="nav-link">Architecte BDD & UML</a>
+      <a href="/audit" class="nav-link active">Audit GitHub</a>
+      <a href="/presentation" class="nav-link">Équipe</a>
+    </div>
+  </nav>
+
+  <div class="container">
+    <section class="card">
+      <h1 style="font-size:23px;margin-bottom:6px;">🛡️ Auditeur Live de Dépôt GitHub (/100)</h1>
+      <p style="font-size:13.5px;color:var(--muted);margin-bottom:16px;">
+        Collez le lien d'un vrai dépôt public GitHub : l'Agent inspecte les fichiers à distance, vérifie les fuites <code>.env</code>, les tests unitaires et les failles OWASP multi-langages.
+      </p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <input type="text" id="repoUrlInput" placeholder="https://github.com/utilisateur/depot" value="https://github.com/pallets/click" />
+        <button class="btn" id="btnAudit" onclick="runRepoAudit()">🔍 Auditer ce GitHub</button>
+      </div>
+    </section>
+
+    <div id="auditResult" style="display:none;flex-direction:column;gap:16px;"></div>
+  </div>
+
+  <script>
+    function esc(s) { return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+
+    async function runRepoAudit() {
+      const repo_url = document.getElementById("repoUrlInput").value.trim();
+      if (!repo_url) return;
+      const btn = document.getElementById("btnAudit");
+      btn.disabled = true; btn.textContent = "⏳ Inspection GitHub...";
+      const box = document.getElementById("auditResult");
+      box.style.display = "flex";
+      box.innerHTML = `<div class="card" style="color:var(--muted);">Connexion à l'API GitHub et analyse multi-langages des fichiers...</div>`;
+
+      try {
+        const res = await fetch("/api/audit/github", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ repo_url })
+        });
+        const d = await res.json();
+        if (!res.ok) throw new Error(d.error || "Erreur audit GitHub");
+
+        const scoreColor = d.score >= 80 ? "#34d399" : (d.score >= 55 ? "#fbbf24" : "#fb7185");
+        const ck = d.checks;
+        const findingsHtml = d.findings.length === 0
+          ? `<p style="color:#34d399;font-size:13.5px;">✓ Aucune vulnérabilité OWASP détectée dans les fichiers inspectés.</p>`
+          : d.findings.map(f => `<div style="padding:9px 12px;background:#090d18;border-left:3px solid #fb7185;border-radius:6px;margin-bottom:8px;font-size:13px;">
+              <strong style="color:#fb7185;">[${esc(f.severity)}] ${esc(f.category)}</strong> — <code>${esc(f.filepath)}:${f.line}</code><br/>${esc(f.message)}
+            </div>`).join("");
+
+        box.innerHTML = `
+          <section class="card">
+            <div style="display:flex;align-items:center;gap:20px;flex-wrap:wrap;">
+              <div class="score-circle" style="border-color:${scoreColor};color:${scoreColor};">
+                <span>${d.score}</span><span style="font-size:11px;color:var(--muted);">/ 100</span>
+              </div>
+              <div>
+                <h2 style="font-size:20px;">github.com/${esc(d.repo)}</h2>
+                <p style="font-size:13px;color:var(--muted);margin-top:4px;">
+                  Branche : <b>${esc(d.branch)}</b> • ${d.total_files} fichiers • Langages : <b>${esc(d.languages.join(", "))}</b> • Audité en ${d.duration_sec}s
+                </p>
+              </div>
+            </div>
+            <div class="check-grid">
+              <div class="check-pill">${ck.no_env_leak ? "✅ Aucun .env exposé" : "❌ FUITE .ENV DÉTECTÉE"}</div>
+              <div class="check-pill">${ck.has_gitignore ? "✅ .gitignore présent" : "⚠️ .gitignore manquant"}</div>
+              <div class="check-pill">${ck.has_tests ? "✅ Dossier tests présent" : "⚠️ Tests unitaires absents"}</div>
+              <div class="check-pill">${ck.has_readme ? "✅ README documenté" : "⚠️ README absent"}</div>
+            </div>
+          </section>
+
+          <section class="card">
+            <h3 style="font-size:16px;margin-bottom:10px;">Résultats de l'Analyse de Sécurité (${d.findings.length} alerte(s))</h3>
+            ${findingsHtml}
+            <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);font-size:13px;color:#cbd5e1;">
+              <strong>Recommandations Génie Logiciel :</strong>
+              <ul style="padding-left:18px;margin-top:6px;">
+                ${d.recommendations.map(r => `<li>${esc(r)}</li>`).join("")}
+              </ul>
+            </div>
+          </section>
+        `;
+      } catch (err) {
+        box.innerHTML = `<div class="card" style="border-color:#fb7185;color:#fb7185;">${esc(err.message)}</div>`;
+      } finally {
+        btn.disabled = false; btn.textContent = "🔍 Auditer ce GitHub";
+      }
+    }
+  </script>
+</body>
+</html>

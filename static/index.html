@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Debug Multi-Langages — SunuGL Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #070b14;
+      --surface: #0f172a;
+      --editor: #090d18;
+      --border: rgba(255, 255, 255, 0.09);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --emerald: #10b981;
+      --emerald-light: #34d399;
+      --rose: #fb7185;
+      --amber: #fbbf24;
+      --sky: #38bdf8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; scrollbar-width: thin; scrollbar-color: rgba(148,163,184,0.25) transparent; }
+    body { font-family: 'Inter', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+    .nav {
+      height: 60px; padding: 0 28px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      background: rgba(7, 11, 20, 0.9); position: sticky; top: 0; z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #fff; font-weight: 800; font-size: 16px; }
+    .logo { width: 30px; height: 30px; border-radius: 8px; background: linear-gradient(135deg, #10b981, #059669); display: flex; align-items: center; justify-content: center; }
+    .nav-links { display: flex; gap: 6px; flex-wrap: wrap; }
+    .nav-link { text-decoration: none; color: var(--muted); font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 8px; }
+    .nav-link:hover, .nav-link.active { color: #fff; background: rgba(255,255,255,0.07); }
+
+    .page { max-width: 1340px; margin: 0 auto; padding: 24px; display: flex; flex-direction: column; gap: 18px; }
+
+    .toolbar {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .toolbar-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; flex: 1; }
+
+    select, input[type="text"], textarea {
+      font-family: inherit; background: var(--editor); border: 1px solid var(--border);
+      color: var(--text); border-radius: 8px; padding: 8px 12px; font-size: 13px; outline: none;
+    }
+    select:focus, input:focus, textarea:focus { border-color: var(--emerald); }
+
+    .btn {
+      font-family: inherit; cursor: pointer; border: 1px solid transparent; border-radius: 8px;
+      padding: 9px 16px; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; gap: 7px;
+    }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: linear-gradient(135deg, #10b981, #059669); color: #fff; }
+    .btn-ghost { background: rgba(255,255,255,0.05); border-color: var(--border); color: #cbd5e1; font-weight: 600; }
+    .btn-ghost:hover { background: rgba(255,255,255,0.1); color: #fff; }
+
+    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+    @media (max-width: 980px) { .split { grid-template-columns: 1fr; } }
+
+    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+    .panel-head {
+      padding: 12px 16px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: rgba(9, 13, 24, 0.6); font-size: 13px; font-weight: 700;
+    }
+
+    textarea.code-input {
+      width: 100%; min-height: 440px; border: none; border-radius: 0;
+      background: var(--editor); color: #f1f5f9;
+      font-family: 'JetBrains Mono', Consolas, monospace; font-size: 12.5px; line-height: 1.6;
+      padding: 16px; resize: vertical;
+    }
+
+    .result-body { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+    .box { background: var(--editor); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+    .box h3 { font-size: 13.5px; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; }
+
+    .badge { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; }
+    .b-ok { background: rgba(16,185,129,0.15); color: var(--emerald-light); }
+    .b-err { background: rgba(244,63,94,0.15); color: var(--rose); }
+    .b-lang { background: rgba(56,189,248,0.15); color: var(--sky); text-transform: uppercase; }
+
+    pre.code-out {
+      font-family: 'JetBrains Mono', Consolas, monospace; font-size: 12px; line-height: 1.55;
+      white-space: pre-wrap; word-break: break-word; color: #e2e8f0;
+      background: #050811; padding: 12px; border-radius: 8px; border: 1px solid var(--border);
+      max-height: 320px; overflow-y: auto;
+    }
+    .diff-add { color: #34d399; background: rgba(16,185,129,0.12); display: block; }
+    .diff-del { color: #fb7185; background: rgba(244,63,94,0.12); display: block; }
+
+    table.sql-tbl { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12px; }
+    table.sql-tbl th, table.sql-tbl td { border: 1px solid var(--border); padding: 6px 10px; text-align: left; }
+    table.sql-tbl th { background: rgba(255,255,255,0.05); color: var(--sky); }
+  </style>
+</head>
+<body>
+  <nav class="nav">
+    <a href="/" class="brand"><div class="logo">⚡</div><span>SunuGL Studio</span></a>
+    <div class="nav-links">
+      <a href="/" class="nav-link">Accueil</a>
+      <a href="/debug" class="nav-link active">Debug Multi-Langages</a>
+      <a href="/architecte" class="nav-link">Architecte BDD & UML</a>
+      <a href="/audit" class="nav-link">Audit GitHub</a>
+      <a href="/presentation" class="nav-link">Équipe</a>
+    </div>
+  </nav>
+
+  <div class="page">
+    <div class="toolbar">
+      <div class="toolbar-left">
+        <select id="presetSelect" onchange="loadPreset()">
+          <option value="">— Charger un cas de démo multi-langages —</option>
+        </select>
+
+        <select id="langSelect">
+          <option value="auto">Langage : Auto-détection</option>
+          <option value="python">Python</option>
+          <option value="javascript">JavaScript (Node.js)</option>
+          <option value="sql">SQL (Base de données)</option>
+          <option value="php">PHP</option>
+          <option value="java">Java</option>
+          <option value="c">Langage C</option>
+        </select>
+
+        <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--emerald-light);cursor:pointer;font-weight:600;">
+          <input type="checkbox" id="wolofCheck" checked style="accent-color:#10b981;" />
+          🇸🇳 Astuce Wolof
+        </label>
+      </div>
+
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-ghost" onclick="runCheckOnly()" id="btnTest">▶ Tester / Scanner</button>
+        <button class="btn btn-primary" onclick="runAutoRepair()" id="btnFix">⚡ Réparer & Vérifier</button>
+      </div>
+    </div>
+
+    <div class="split">
+      <!-- ÉDITEUR MODIFIABLE EN DIRECT -->
+      <section class="panel">
+        <div class="panel-head">
+          <span>✏️ Code Source (100 % modifiable en direct)</span>
+          <span id="detectedBadge" class="badge b-lang">AUTO</span>
+        </div>
+        <textarea id="codeEditor" class="code-input" spellcheck="false" placeholder="Collez ou écrivez du code en Python, JavaScript, SQL, PHP, Java ou C..."></textarea>
+      </section>
+
+      <!-- RÉSULTAT CLAIR AVANT / APRÈS -->
+      <section class="panel">
+        <div class="panel-head">
+          <span>Résultat de l'Agent & Contre-Audit</span>
+          <span id="statusBadge" class="badge" style="background:rgba(255,255,255,0.06);color:var(--muted);">Prêt</span>
+        </div>
+        <div id="resultArea" class="result-body">
+          <p style="color:var(--muted);font-size:13.5px;line-height:1.6;padding:18px 4px;">
+            Choisissez un exemple multi-langages ci-dessus (<b>JavaScript Wave</b>, <b>SQL ISI</b>, <b>PHP</b>, <b>Java</b>, <b>C</b> ou <b>Python</b>) ou tapez votre propre code à gauche, puis cliquez sur <b>« ⚡ Réparer & Vérifier »</b>.
+          </p>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    let presetsMap = {};
+    let lastFixedCode = "";
+
+    function esc(s) {
+      return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function renderDiff(diff) {
+      return String(diff || "").split("\n").map(l => {
+        if (l.startsWith("+") && !l.startsWith("+++")) return `<span class="diff-add">${esc(l)}</span>`;
+        if (l.startsWith("-") && !l.startsWith("---")) return `<span class="diff-del">${esc(l)}</span>`;
+        return esc(l) + "\n";
+      }).join("");
+    }
+
+    function renderSqlRows(rows) {
+      if (!rows || !rows.length) return "";
+      const cols = Object.keys(rows[0]);
+      const ths = cols.map(c => `<th>${esc(c)}</th>`).join("");
+      const trs = rows.map(r => `<tr>${cols.map(c => `<td>${esc(r[c])}</td>`).join("")}</tr>`).join("");
+      return `<table class="sql-tbl"><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table>`;
+    }
+
+    async function initPage() {
+      const res = await fetch("/api/multilang/presets");
+      const data = await res.json();
+      presetsMap = data.presets || {};
+      const sel = document.getElementById("presetSelect");
+      for (const p of Object.values(presetsMap)) {
+        const opt = document.createElement("option");
+        opt.value = p.id;
+        opt.textContent = p.label;
+        sel.appendChild(opt);
+      }
+      // Charge par défaut JavaScript Wave pour prouver d'emblée le multi-langages !
+      if (presetsMap.javascript_wave) {
+        sel.value = "javascript_wave";
+        loadPreset();
+      }
+    }
+
+    function loadPreset() {
+      const id = document.getElementById("presetSelect").value;
+      const p = presetsMap[id];
+      if (!p) return;
+      document.getElementById("codeEditor").value = p.buggy_code;
+      document.getElementById("langSelect").value = p.language;
+      document.getElementById("detectedBadge").textContent = p.language;
+    }
+
+    function applyFixToEditor() {
+      if (lastFixedCode) {
+        document.getElementById("codeEditor").value = lastFixedCode;
+      }
+    }
+
+    async function runCheckOnly() {
+      const code = document.getElementById("codeEditor").value;
+      const language = document.getElementById("langSelect").value;
+      if (!code.trim()) return;
+      const btn = document.getElementById("btnTest");
+      btn.disabled = true; btn.textContent = "⏳...";
+      try {
+        const res = await fetch("/api/multilang/check", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code, language })
+        });
+        const d = await res.json();
+        document.getElementById("detectedBadge").textContent = d.language;
+        const ok = d.execution.passed && d.flaws.length === 0;
+        const sb = document.getElementById("statusBadge");
+        sb.className = "badge " + (ok ? "b-ok" : "b-err");
+        sb.textContent = ok ? "SAIN ✓" : "ERREURS DÉTECTÉES";
+
+        const flawsHtml = d.flaws.length === 0
+          ? `<p style="color:var(--emerald-light);font-size:13px;">✓ 0 faille statique OWASP détectée.</p>`
+          : d.flaws.map(f => `<div style="margin-top:6px;font-size:12.5px;color:#fecdd3;">• <b>[${esc(f.severity)}] ${esc(f.category)}</b> (ligne ${f.line}) : ${esc(f.message)}</div>`).join("");
+
+        document.getElementById("resultArea").innerHTML = `
+          <div class="box">
+            <h3><span>Exécution (${esc(d.execution.runtime)})</span><span class="badge ${d.execution.passed ? 'b-ok' : 'b-err'}">${d.execution.passed ? 'SUCCÈS' : 'ÉCHEC'}</span></h3>
+            <pre class="code-out">${esc(d.execution.output)}</pre>
+            ${renderSqlRows(d.execution.sql_rows)}
+          </div>
+          <div class="box">
+            <h3><span>Audit Sécurité OWASP</span><span class="badge ${d.flaws.length === 0 ? 'b-ok' : 'b-err'}">${d.flaws.length} faille(s)</span></h3>
+            ${flawsHtml}
+          </div>
+        `;
+      } finally {
+        btn.disabled = false; btn.textContent = "▶ Tester / Scanner";
+      }
+    }
+
+    async function runAutoRepair() {
+      const code = document.getElementById("codeEditor").value;
+      const language = document.getElementById("langSelect").value;
+      const include_wolof = document.getElementById("wolofCheck").checked;
+      if (!code.trim()) return;
+
+      const btn = document.getElementById("btnFix");
+      btn.disabled = true; btn.textContent = "⏳ Réparation multi-passes...";
+      document.getElementById("resultArea").innerHTML = `<p style="color:var(--amber);font-size:13.5px;">⚡ Passe #1 (Diagnostic & Patch) puis Passe #2 (Contre-Audit) en cours...</p>`;
+
+      try {
+        const res = await fetch("/api/multilang/repair", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code, language, include_wolof })
+        });
+        const d = await res.json();
+        if (!res.ok) throw new Error(d.error || "Erreur serveur");
+
+        lastFixedCode = d.fixed_code;
+        document.getElementById("detectedBadge").textContent = d.language;
+        const afterOk = d.after.execution.passed && d.after.flaws.length === 0;
+        const sb = document.getElementById("statusBadge");
+        sb.className = "badge " + (afterOk ? "b-ok" : "b-err");
+        sb.textContent = afterOk ? `CORRIGÉ (${d.passes} PASSES) ✓` : "VÉRIFIÉ";
+
+        const expHtml = esc(d.explanation)
+          .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+          .replace(/`([^`]+)`/g, "<code style='color:#fbbf24;'>$1</code>")
+          .replace(/\n/g, "<br/>");
+
+        document.getElementById("resultArea").innerHTML = `
+          <div class="box">
+            <h3>
+              <span>1. Avant → Après (${esc(d.after.execution.runtime)})</span>
+              <span class="badge ${afterOk ? 'b-ok' : 'b-err'}">${d.before.flaws.length} faille(s) → ${d.after.flaws.length} faille</span>
+            </h3>
+            <p style="font-size:12.5px;color:var(--muted);margin-bottom:8px;">
+              Moteur : <b>${esc(d.provider)}</b> • Temps : <b>${d.duration_sec}s</b> • Contre-audit Passe #${d.passes} validé.
+            </p>
+            <pre class="code-out">${esc(d.after.execution.output)}</pre>
+            ${renderSqlRows(d.after.execution.sql_rows)}
+          </div>
+
+          <div class="box">
+            <h3>
+              <span>2. Modifications appliquées (Diff Rouge / Vert)</span>
+              <button class="btn btn-ghost" style="padding:4px 10px;font-size:11.5px;" onclick="applyFixToEditor()">⬅ Remplacer à gauche</button>
+            </h3>
+            <pre class="code-out">${renderDiff(d.diff || "Aucune ligne modifiée.")}</pre>
+          </div>
+
+          <div class="box">
+            <h3><span>3. Explication Génie Logiciel</span></h3>
+            <div style="font-size:13px;line-height:1.6;color:#e2e8f0;">${expHtml}</div>
+          </div>
+        `;
+      } catch (err) {
+        document.getElementById("resultArea").innerHTML = `<div class="box" style="border-color:var(--rose);color:var(--rose);">${esc(err.message)}</div>`;
+      } finally {
+        btn.disabled = false; btn.textContent = "⚡ Réparer & Vérifier";
+      }
+    }
+
+    initPage();
+  </script>
+</body>
+</html>
