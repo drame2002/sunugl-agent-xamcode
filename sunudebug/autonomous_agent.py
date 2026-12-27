@@ -920,15 +920,19 @@ class SunuGLAutonomousAgent:
         sys_prompt_effective = AGENT_SYSTEM_PROMPT
         if lang_mode == "wolof":
             sys_prompt_effective += (
-                "\n\nLANGUE DE RÉPONSE OBLIGATOIRE : WOLOF INTÉGRAL.\n"
-                "Rédige l'INTÉGRALITÉ de ta réponse, de tes explications, de ton diagnostic et de tes conseils en **Wolof** clair et naturel "
-                "(ne réponds PAS en français). Seuls le code source, les mots-clés techniques (SQL, Python, HTML, API) et les noms de fichiers restent en syntaxe standard."
+                "\n\nLANGUE DE RÉPONSE OBLIGATOIRE : WOLOF SÉNÉGALAIS CLAIR ET NATUREL.\n"
+                "Rédige tes explications en **Wolof naturel de Dakar** (simple, clair, sans inventer de faux mots). "
+                "Garde les termes informatiques techniques en français/anglais standard dans tes phrases wolof "
+                "(ex: 'Code bi dafa am erreur (njuumte)', 'Base de données bi', 'Faille injection SQL bi', 'Ngir faj ko (corriger)', 'Xoolal li tax'). "
+                "Ne traduis PAS le code source."
             )
         elif lang_mode == "pulaar":
             sys_prompt_effective += (
-                "\n\nLANGUE DE RÉPONSE OBLIGATOIRE : PULAAR INTÉGRAL.\n"
-                "Rédige l'INTÉGRALITÉ de ta réponse, de tes explications et de ton diagnostic en **Pulaar** clair et naturel "
-                "(ne réponds PAS en français). Seuls le code source et les mots-clés techniques restent en syntaxe standard."
+                "\n\nLANGUE DE RÉPONSE OBLIGATOIRE : PULAAR (FUUTA) CLAIR ET NATUREL.\n"
+                "Rédige tes explications en **Pulaar naturel** (simple, clair, sans inventer de faux mots). "
+                "Garde les termes informatiques techniques en français/anglais standard dans tes phrases pulaar "
+                "(ex: 'Code oo ina jogii juumre (erreur)', 'Base de données oo', 'Ngam feewnude ɗum (corriger)'). "
+                "Ne traduis PAS le code source."
             )
 
         history = self._sessions.setdefault(
