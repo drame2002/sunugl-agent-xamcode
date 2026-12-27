@@ -445,20 +445,84 @@
       padding: 24px; max-width: 700px; width: 100%;
     }
 
-    @media (max-width: 960px) {
-      body { flex-direction: column; height: auto; overflow: auto; }
-      .sidebar { width: 100%; border-right: none; border-bottom: 1px solid var(--border); flex-direction: row; align-items: center; padding: 10px 14px; }
-      .sidebar-foot { display: none; }
-      .main-wrap { flex-direction: column; height: auto; }
-      .mission-col { min-height: 75vh; }
-      .artifact-panel { width: 100%; min-width: 0; max-width: none; height: 75vh; border-left: none; border-top: 1px solid var(--border); }
+    /* ================= TOPBAR MOBILE & DRAWER ================= */
+    .mobile-topbar { display: none; }
+    .drawer-backdrop {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0, 0, 0, 0.65); backdrop-filter: blur(4px); z-index: 55;
+    }
+    .drawer-backdrop.open { display: block; }
+
+    @media (max-width: 900px) {
+      body { flex-direction: column; height: 100dvh; overflow: hidden; }
+
+      .mobile-topbar {
+        display: flex; align-items: center; justify-content: space-between;
+        height: 54px; padding: 0 12px; flex-shrink: 0;
+        background: rgba(11, 15, 25, 0.95); backdrop-filter: blur(14px);
+        border-bottom: 1px solid var(--border); z-index: 40;
+      }
+      body.light-mode .mobile-topbar { background: var(--surface); }
+
+      .sidebar {
+        position: fixed; top: 0; left: 0; bottom: 0; width: 272px; max-width: 82vw;
+        z-index: 60; transform: translateX(-105%); transition: transform 0.22s ease;
+        border-right: 1px solid var(--border-strong);
+        box-shadow: 12px 0 36px rgba(0, 0, 0, 0.55);
+      }
+      .sidebar.open { transform: translateX(0); }
+
+      .main-wrap { flex: 1; min-height: 0; height: auto; flex-direction: column; overflow: hidden; }
+      .mission-col { flex: 1; min-height: 0; height: 100%; }
+      .mission-stream { padding: 16px 12px 12px; gap: 14px; }
+      .agent-hero { padding: 8px 4px; }
+      .neural-core { width: 56px; height: 56px; margin-bottom: 14px; }
+      .agent-hero h1 { font-size: 22px; }
+      .agent-hero p { font-size: 13px; margin-bottom: 18px; }
+      .starter-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+      .starter-card { padding: 12px 8px; font-size: 12px; }
+
+      .exec-timeline { margin-left: 8px; padding-left: 12px; }
+      .trace-step { font-size: 11px; padding: 8px 10px; flex-wrap: wrap; }
+      .trace-step::before { left: -17px; width: 7px; height: 7px; }
+      .agent-report { padding: 14px; font-size: 14px; }
+
+      .command-outer { padding: 8px 10px calc(10px + env(safe-area-inset-bottom, 0px)); }
+      .command-bar { padding: 6px 8px; gap: 6px; border-radius: 14px; }
+      .command-bar textarea { font-size: 16px; padding: 4px 2px; min-width: 0; }
+      #responseLangSelect { padding: 0 6px !important; font-size: 11.5px !important; height: 34px !important; }
+      #btnLaunch { height: 34px; padding: 0 12px; font-size: 12.5px; }
+      .icon-sq { width: 34px; height: 34px; }
+
+      .artifact-panel {
+        position: fixed; inset: 0; width: 100%; min-width: 0; max-width: none;
+        height: 100dvh; z-index: 80; border-left: none;
+      }
+      .artifact-head { padding: 0 12px; height: 52px; }
+      #artifactTitle { font-size: 11px !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 48vw; }
+      .modal-box { padding: 18px; max-height: 88dvh; overflow-y: auto; }
     }
   </style>
 </head>
 <body>
 
+  <!-- ================= BARRE SUPÉRIEURE MOBILE ================= -->
+  <header class="mobile-topbar">
+    <button class="icon-sq" onclick="toggleMobileDrawer()" aria-label="Menu">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+    </button>
+    <div style="display:flex;align-items:center;gap:8px;cursor:pointer;" onclick="resetSession()">
+      <div class="mini-orb" style="width:24px;height:24px;"></div>
+      <span style="font-size:15px;font-weight:700;letter-spacing:-0.02em;">SunuGL <span style="color:var(--cyan);">Agent</span></span>
+    </div>
+    <button class="icon-sq" onclick="resetSession()" title="Nouvelle mission" style="color:var(--cyan);">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+    </button>
+  </header>
+  <div class="drawer-backdrop" id="drawerBackdrop" onclick="closeMobileDrawer()"></div>
+
   <!-- ================= SIDEBAR GAUCHE AGENT ================= -->
-  <aside class="sidebar">
+  <aside class="sidebar" id="mainSidebar">
     <div>
       <div class="agent-brand" onclick="resetSession()">
         <div class="mini-orb"></div>
@@ -720,6 +784,16 @@
       });
     }
 
+    function toggleMobileDrawer() {
+      document.getElementById("mainSidebar").classList.toggle("open");
+      document.getElementById("drawerBackdrop").classList.toggle("open");
+    }
+
+    function closeMobileDrawer() {
+      document.getElementById("mainSidebar").classList.remove("open");
+      document.getElementById("drawerBackdrop").classList.remove("open");
+    }
+
     function openHistorySession(id) {
       if (busy) return;
       const item = loadHistory().find(x => x.id === id);
@@ -728,6 +802,7 @@
       currentMissionTitle = item.title;
       document.getElementById("missionStream").innerHTML = item.html;
       renderHistoryList();
+      closeMobileDrawer();
       scrollStream();
     }
 
@@ -966,6 +1041,7 @@
     }
 
     async function resetSession() {
+      closeMobileDrawer();
       saveCurrentToHistory();
       SESSION_ID = "ag_" + Math.random().toString(36).slice(2, 10);
       currentMissionTitle = "";
