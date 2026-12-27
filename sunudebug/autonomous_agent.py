@@ -66,8 +66,16 @@ RÈGLES FONDAMENTALES D'AGENT AUTONOME :
      a) Appelle `execute_and_verify_code` sur le code initial si tu veux observer le bug ou les failles OWASP.
      b) Écris le code 100 % corrigé et propre et appelle `update_code_editor_and_verify` pour mettre à jour l'éditeur de l'utilisateur ET vérifier automatiquement que le nouveau code s'exécute sans erreur ni faille !
      c) Si le contre-audit signale encore un bug, corrige-le immédiatement dans une nouvelle passe !
-3. CRÉATION OU MODIFICATION DE SITE / APPLICATION WEB (CONNECTÉE À LA BDD SI DEMANDÉ) :
+3. CRÉATION OU MODIFICATION DE SITE / APPLICATION WEB (DESIGN PREMIUM OBLIGATOIRE + BDD LIVE) :
    - Si l'utilisateur demande de créer ou modifier un site web ou une application web, appelle `generate_live_website`.
+   - EXIGENCE DESIGN PREMIUM (NIVEAU STARTUP / SAAS MODERNE — ZÉRO DESIGN BASIQUE DES ANNÉES 2000) :
+     * Charge Google Fonts (`Plus Jakarta Sans` ou `Inter`) et conçois une interface magnifique : palette harmonieuse et contrastée, fond clair raffiné `#f8fafc` (ou dark mode soigné), cartes blanches `border-radius: 16px`, ombres douces `box-shadow`, badges colorés, boutons modernes avec hover.
+     * INTERDICTION ABSOLUE d'empiler plusieurs tableaux SQL bruts côte à côte dans des colonnes étroites où les colonnes sont coupées !
+     * Pour une **application de gestion connectée à la BDD** : construis un vrai **Dashboard SaaS moderne** avec :
+       (a) Une barre latérale (sidebar) ou des **onglets de navigation cliquables** (1 seule vue/table affichée en pleine largeur à la fois, dans un conteneur `overflow-x: auto`),
+       (b) 3 ou 4 **cartes KPI** en haut calculées en direct depuis la base (ex: Nombre de produits, Total ventes en FCFA, Clients actifs),
+       (c) Une **barre de recherche** + un **formulaire / modale « + Ajouter »** fonctionnel qui insère réellement dans SQLite via `POST /api/agent/query_db` et rafraîchit instantanément les KPI et la liste !
+     * Pour un **site vitrine / e-commerce** : navbar sticky moderne, Hero attractif avec dégradé et boutons CTA, grille de cartes produits/services (avec filtres, prix en FCFA, panier ou réservation interactive), footer soigné.
    - SI l'utilisateur veut un site ou une app **connectée à la base de données SQLite** (créée juste avant ou dans la même demande) :
      1) Appelle d'abord `design_and_build_database` pour créer les vraies tables dans `projet.db`.
      2) Appelle ensuite `generate_live_website` en branchant le JavaScript du site sur la vraie API locale `POST /api/agent/query_db` :
@@ -313,9 +321,9 @@ OPENAI_TOOLS_SCHEMA: list[dict[str, Any]] = [
                     "full_html_code": {
                         "type": "string",
                         "description": (
-                            "Document complet <!DOCTYPE html>...</html> avec CSS moderne (<style>) et JavaScript interactif (<script>). "
-                            "IMPORTANT : tout le contenu, le design, les couleurs, les sections, les formulaires et les données doivent être "
-                            "100% authentiques et spécifiques au métier demandé (NE JAMAIS générer un faux site d'agence web/cybersécurité en remplaçant juste le nom)."
+                            "Document complet <!DOCTYPE html>...</html> au design SaaS/Startup moderne (Google Fonts Inter/Plus Jakarta Sans, "
+                            "palette raffinée, cartes KPI, navigation par onglets ou sidebar pleine largeur sans jamais couper les tableaux, "
+                            "barre de recherche, formulaires interactifs). Contenu 100% authentique au métier demandé."
                         ),
                     },
                 },
@@ -794,7 +802,7 @@ class SunuGLAutonomousAgent:
                     "model": candidate_model,
                     "messages": messages,
                     "temperature": 0.45,
-                    "max_tokens": 4096,
+                    "max_tokens": 6144,
                 }
                 if allow_tools:
                     payload["tools"] = OPENAI_TOOLS_SCHEMA
