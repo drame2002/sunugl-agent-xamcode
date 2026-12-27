@@ -356,6 +356,45 @@
       cursor: pointer; flex-shrink: 0; transition: all 0.15s;
     }
     .icon-sq:hover, .icon-sq.active { border-color: var(--border-strong); color: var(--cyan); }
+    .icon-sq.listening {
+      border-color: var(--rose);
+      color: var(--rose);
+      background: var(--rose-soft);
+      box-shadow: 0 0 14px rgba(251, 113, 133, 0.35);
+      animation: pulseOp 1s infinite;
+    }
+    .report-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+    .report-pill {
+      height: 29px;
+      padding: 0 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--cyan-soft);
+      color: var(--cyan);
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.14s;
+    }
+    .report-pill:hover { filter: brightness(1.15); transform: translateY(-1px); }
+    .report-pill.muted {
+      border-color: var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+    }
+    .report-pill.muted:hover { border-color: var(--border-strong); color: var(--text); }
 
     /* Menu flottant d'attachement style Antigravity / Cursor */
     .attach-wrap { position: relative; display: inline-flex; }
@@ -638,6 +677,10 @@
           <input type="file" id="filePicker" multiple style="display:none;" onchange="handleProjectUpload(this.files, false)" />
           <input type="file" id="folderPicker" webkitdirectory directory multiple style="display:none;" onchange="handleProjectUpload(this.files, true)" />
 
+          <button class="icon-sq" id="btnMic" onclick="toggleVoiceInput()" title="Dicter votre demande au micro">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
+          </button>
+
           <textarea id="missionInput" rows="1" placeholder="Écrivez votre demande..." oninput="syncLaunchButton()" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();launchMission();}"></textarea>
           <select id="responseLangSelect" class="btn btn-ghost" style="height:36px;padding:0 10px;font-size:12px;" title="Langue de réponse de l'Agent">
             <option value="fr">FR</option>
@@ -737,7 +780,73 @@
     let uploadedProjectFiles = [];
     let activeProjectFile = "";
     let currentMissionTitle = "";
+    let currentMissionPrompt = "";
+    let currentMissionArtifacts = new Set();
+    let voiceRec = null;
+    let isListening = false;
     const HISTORY_KEY = "sunugl_agent_history_v1";
+
+    function toggleVoiceInput() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const btn = document.getElementById("btnMic");
+      if (!SR) {
+        alert("La dictée vocale n'est pas prise en charge sur ce navigateur (utilisez Chrome ou Edge).");
+        return;
+      }
+      if (isListening && voiceRec) {
+        voiceRec.stop();
+        return;
+      }
+      voiceRec = new SR();
+      voiceRec.lang = "fr-FR";
+      voiceRec.interimResults = true;
+      voiceRec.continuous = false;
+      const inp = document.getElementById("missionInput");
+      const baseText = inp.value.trim();
+      voiceRec.onstart = () => {
+        isListening = true;
+        btn.classList.add("listening");
+        inp.placeholder = "Parlez maintenant...";
+      };
+      voiceRec.onresult = (e) => {
+        let spoken = "";
+        for (let i = 0; i < e.results.length; i++) spoken += e.results[i][0].transcript;
+        inp.value = (baseText ? baseText + " " : "") + spoken.trim();
+        syncLaunchButton();
+      };
+      voiceRec.onerror = () => {
+        isListening = false;
+        btn.classList.remove("listening");
+        inp.placeholder = "Écrivez votre demande...";
+      };
+      voiceRec.onend = () => {
+        isListening = false;
+        btn.classList.remove("listening");
+        inp.placeholder = "Écrivez votre demande...";
+        syncLaunchButton();
+      };
+      try { voiceRec.start(); } catch (_) {}
+    }
+
+    function exportMissionReport(btnEl) {
+      const reportEl = btnEl.closest(".agent-report");
+      const promptTxt = reportEl ? (reportEl.dataset.prompt || "Mission SunuGL Agent") : "Mission SunuGL Agent";
+      const rawAnswer = reportEl ? (reportEl.dataset.rawAnswer || reportEl.innerText) : "";
+      const providerTxt = reportEl ? (reportEl.dataset.provider || "SunuGL Agent") : "SunuGL Agent";
+      const now = new Date().toLocaleString("fr-FR");
+      const md = `# Rapport de Mission — SunuGL Agent (XamCode-GL)\n\n` +
+        `- **Date** : ${now}\n` +
+        `- **Moteur IA** : ${providerTxt}\n` +
+        `- **Demande** : ${promptTxt}\n\n` +
+        `---\n\n` +
+        `${rawAnswer}\n`;
+      const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `rapport_sunugl_${Date.now()}.md`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    }
 
     function loadHistory() {
       try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]"); } catch (_) { return []; }
@@ -1099,6 +1208,7 @@
         }
       }
       if (ev.type === "canvas_code_test") {
+        currentMissionArtifacts.add("code");
         openArtifact("code", `DIAGNOSTIC • ${ev.data.language}`);
         const d = ev.data;
         const con = document.getElementById("codeConsole");
@@ -1133,6 +1243,7 @@
         }
       }
       if (ev.type === "canvas_project_updated") {
+        currentMissionArtifacts.add("code");
         openArtifact("code", `FICHIER CORRIGÉ • ${ev.data.filepath}`);
         activeProjectFile = ev.data.filepath;
         document.getElementById("codeEditor").value = ev.data.content;
@@ -1149,6 +1260,7 @@
         con.innerHTML = lastBeforeDiagHtml + afterHtml;
       }
       if (ev.type === "canvas_update_editor") {
+        currentMissionArtifacts.add("code");
         openArtifact("code", `CORRIGÉ • ${ev.data.language}`);
         document.getElementById("codeEditor").value = ev.data.new_code;
         syncCodeIndicator();
@@ -1167,6 +1279,7 @@
         con.innerHTML = lastBeforeDiagHtml + afterHtml;
       }
       if (ev.type === "canvas_database") {
+        currentMissionArtifacts.add("db");
         const d = ev.data;
         openArtifact("db", `${d.project_name} • ${d.tables.length} TABLES`);
         const pills = document.getElementById("dbPills");
@@ -1208,10 +1321,12 @@
         document.getElementById("dbRowsOut").innerHTML = renderTable(ev.data.rows);
       }
       if (ev.type === "canvas_website") {
+        currentMissionArtifacts.add("web");
         openArtifact("web", ev.data.title);
         document.getElementById("webIframe").src = "/preview-site?v=" + Date.now();
       }
       if (ev.type === "canvas_github") {
+        currentMissionArtifacts.add("git");
         const d = ev.data;
         openArtifact("git", `GITHUB • ${d.score}/100`);
         const col = d.score >= 80 ? "#10b981" : (d.score >= 55 ? "#f59e0b" : "#fb7185");
@@ -1228,10 +1343,23 @@
         if (th) th.remove();
         const rep = document.createElement("div");
         rep.className = "agent-report";
+        rep.dataset.prompt = currentMissionPrompt;
+        rep.dataset.rawAnswer = ev.answer || "Mission terminée.";
+        rep.dataset.provider = ev.provider || "SunuGL Agent";
+        const paneLabels = {
+          code: "Ouvrir Code ↗",
+          db: "Ouvrir Base SQLite ↗",
+          web: "Ouvrir Site Web ↗",
+          git: "Ouvrir Audit GitHub ↗"
+        };
+        const reopenBtns = Array.from(currentMissionArtifacts)
+          .map(p => `<button class="report-pill" onclick="openArtifact('${p}')">${paneLabels[p] || "Voir livrable ↗"}</button>`)
+          .join("");
+        const actionsBar = `<div class="report-actions">${reopenBtns}<button class="report-pill muted" onclick="exportMissionReport(this)">Rapport .md ↓</button></div>`;
         const metaLine = ev.provider
-          ? `<div class="mono" style="margin-top:12px;padding-top:9px;border-top:1px solid var(--border);font-size:10.5px;color:var(--muted);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;"><span>MODÈLE : <strong style="color:var(--cyan);">${esc(ev.provider)}</strong></span><span>${ev.tools_used || 0} outil(s) • ${ev.duration_sec || 0}s</span></div>`
+          ? `<div class="mono" style="margin-top:10px;font-size:10.5px;color:var(--muted);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;"><span>MODÈLE : <strong style="color:var(--cyan);">${esc(ev.provider)}</strong></span><span>${ev.tools_used || 0} outil(s) • ${ev.duration_sec || 0}s</span></div>`
           : "";
-        rep.innerHTML = formatMd(ev.answer || "Mission terminée.") + metaLine;
+        rep.innerHTML = formatMd(ev.answer || "Mission terminée.") + actionsBar + metaLine;
         timeline.appendChild(rep);
         scrollStream();
       }
@@ -1264,6 +1392,8 @@
 
       const stream = document.getElementById("missionStream");
       lastBeforeDiagHtml = "";
+      currentMissionPrompt = message || "Analyse et corrige le code présent dans l'éditeur.";
+      currentMissionArtifacts = new Set();
       if (!currentMissionTitle) {
         currentMissionTitle = message || (uploadedProjectFiles.length ? `Projet (${uploadedProjectFiles[0].path})` : "Correction de code");
       }
