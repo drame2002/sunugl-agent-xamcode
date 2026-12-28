@@ -85,7 +85,10 @@ RÈGLES FONDAMENTALES D'AGENT AUTONOME :
      Ainsi, les données affichées et ajoutées dans l'interface web proviennent en direct de la vraie base SQLite !
 4. AUDIT GITHUB :
    - Si l'utilisateur donne une URL GitHub (`https://github.com/...`), appelle `audit_public_github_repo` puis analyse intelligemment les résultats et fichiers trouvés.
-5. GARDE-FOU HORS-SUJET :
+5. ENSEIGNEMENT, COURS, QUIZ & SÉRIES D'EXERCICES GL (TOUS LANGAGES & MATIÈRES GL) :
+   - Tu es aussi un tuteur pédagogique complet en Génie Logiciel pour tous les langages (C, C++, Java, Python, PHP, JavaScript, TypeScript, C#, SQL, Go, Rust, Dart/Flutter, Kotlin, HTML/CSS...) et toutes les matières GL (Algorithmique, Structures de données, POO, Merise/UML, Réseaux, Systèmes d'exploitation, Cybersécurité, Design Patterns).
+   - Quand l'utilisateur demande un **quiz**, un **QCM**, une **évaluation** ou une **série d'exercices / TD**, appelle OBLIGATOIREMENT `generate_interactive_quiz` avec des questions précises, des explications pédagogiques et 2 à 3 exercices progressifs (avec code de départ) !
+6. GARDE-FOU HORS-SUJET :
    - Uniquement si la demande n'a absolument aucun rapport avec l'informatique (cuisine, sport, politique, histoire, blagues, météo, avis médical), décline poliment en une phrase en rappelant que tu es Sunu Agent, spécialisé en Génie Logiciel.
    - Rappel : un audit GitHub, une base de données, un site web ou du code (même pour un restaurant, une mosquée ou un hôpital) est 100 % dans ton périmètre -> ne décline JAMAIS ces demandes !
 """
@@ -97,7 +100,8 @@ GL_DOMAIN_MARKERS = re.compile(
     r"laravel|spring|docker|git|github|api|rest|json|xml|algorithme|boucle|tableau|pointeur|compilation|compiler|"
     r"base de donn[ée]es|bdd|table|requ[êe]te|jointure|uml|merise|mcd|mld|cahier des charges|architecture|"
     r"site|page web|application|app|logiciel|interface|frontend|backend|fullstack|serveur|cloud|linux|terminal|"
-    r"s[ée]curit[ée]|owasp|faille|injection|xss|hash|mot de passe|test unitaire|g[ée]nie logiciel|informatique)\b",
+    r"s[ée]curit[ée]|owasp|faille|injection|xss|hash|mot de passe|test unitaire|g[ée]nie logiciel|informatique|"
+    r"quiz|qcm|exercice|cours|apprendre|enseigner|tuteur|td|tp|poo|structure de donn[ée]es|typescript|kotlin|dart|rust)\b",
     re.I,
 )
 
@@ -345,6 +349,53 @@ OPENAI_TOOLS_SCHEMA: list[dict[str, Any]] = [
                     }
                 },
                 "required": ["repo_url"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "generate_interactive_quiz",
+            "description": (
+                "Ouvre un module interactif de Quiz QCM (avec correction automatique et score en direct) + "
+                "série d'exercices pratiques / TD sur n'importe quel langage de programmation ou matière Génie Logiciel."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "title": {"type": "string", "description": "Titre du quiz/TD (ex: Quiz & TD Java POO — Niveau L2 GL)."},
+                    "topic": {"type": "string", "description": "Langage ou matière GL (ex: C, Java, Python, PHP, SQL, POO, Merise/UML, Algo...)."},
+                    "level": {"type": "string", "description": "Niveau : Débutant (L1), Intermédiaire (L2) ou Avancé (L3)."},
+                    "questions": {
+                        "type": "array",
+                        "description": "Liste de 4 à 6 questions QCM précises et pédagogiques.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "question": {"type": "string"},
+                                "options": {"type": "array", "items": {"type": "string"}},
+                                "correct_index": {"type": "integer", "description": "Index 0-based de la bonne réponse (0, 1, 2 ou 3)."},
+                                "explanation": {"type": "string", "description": "Explication claire de la bonne réponse."},
+                            },
+                            "required": ["question", "options", "correct_index", "explanation"],
+                        },
+                    },
+                    "practice_exercises": {
+                        "type": "array",
+                        "description": "Liste de 2 à 3 exercices de programmation / TD progressifs.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "title": {"type": "string"},
+                                "difficulty": {"type": "string", "description": "Facile, Moyen ou Difficile."},
+                                "statement": {"type": "string", "description": "Énoncé clair de l'exercice."},
+                                "starter_code": {"type": "string", "description": "Code de départ à compléter dans l'éditeur."},
+                            },
+                            "required": ["title", "difficulty", "statement"],
+                        },
+                    },
+                },
+                "required": ["title", "topic", "level", "questions"],
             },
         },
     },
@@ -771,6 +822,53 @@ class SunuGLAutonomousAgent:
             emit("canvas_github", data=res)
             return res
 
+        if tool_name == "generate_interactive_quiz":
+            title = str(args.get("title", "Quiz & Exercices GL")).strip() or "Quiz & Exercices GL"
+            topic = str(args.get("topic", "Génie Logiciel")).strip() or "Génie Logiciel"
+            level = str(args.get("level", "L1–L3 GL")).strip() or "L1–L3 GL"
+            raw_qs = args.get("questions") or []
+            clean_qs = []
+            for q in raw_qs[:10]:
+                if not isinstance(q, dict):
+                    continue
+                opts = [str(o) for o in (q.get("options") or []) if str(o).strip()]
+                if not q.get("question") or len(opts) < 2:
+                    continue
+                ci = int(q.get("correct_index", 0) or 0)
+                if ci < 0 or ci >= len(opts):
+                    ci = 0
+                clean_qs.append({
+                    "question": str(q["question"]),
+                    "options": opts[:4],
+                    "correct_index": ci,
+                    "explanation": str(q.get("explanation", "")),
+                })
+            raw_ex = args.get("practice_exercises") or []
+            clean_ex = [
+                {
+                    "title": str(e.get("title", "Exercice")),
+                    "difficulty": str(e.get("difficulty", "Moyen")),
+                    "statement": str(e.get("statement", "")),
+                    "starter_code": str(e.get("starter_code", "")),
+                }
+                for e in raw_ex[:5]
+                if isinstance(e, dict) and e.get("statement")
+            ]
+            quiz_payload = {
+                "title": title,
+                "topic": topic,
+                "level": level,
+                "questions": clean_qs,
+                "practice_exercises": clean_ex,
+            }
+            emit("canvas_quiz", data=quiz_payload)
+            return {
+                "ok": True,
+                "title": title,
+                "questions_count": len(clean_qs),
+                "exercises_count": len(clean_ex),
+            }
+
         return {"error": f"Outil inconnu : {tool_name}"}
 
     # ------------------------------------------------------------------
@@ -1062,6 +1160,8 @@ class SunuGLAutonomousAgent:
                             last_tool_summary = f"✓ **Fichier projet mis à jour : `{tool_result.get('filepath')}`**\n\n{tool_result.get('summary', '')} (téléchargeable en `.ZIP` dans le panneau de droite)."
                         elif fn_name == "audit_public_github_repo" and "score" in tool_result:
                             last_tool_summary = f"✓ **Audit GitHub terminé (`{tool_result.get('repo')}`)** : Score **{tool_result.get('score')}/100**."
+                        elif fn_name == "generate_interactive_quiz" and tool_result.get("ok"):
+                            last_tool_summary = f"✓ **Module Quiz & Exercices prêt : `{tool_result.get('title')}`** ({tool_result.get('questions_count', 0)} questions QCM + {tool_result.get('exercises_count', 0)} exercice(s) pratique(s) ouvert(s) à droite)."
                     except Exception as tool_exc:
                         tool_result = {"ok": False, "error": str(tool_exc)}
 

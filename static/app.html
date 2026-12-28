@@ -671,6 +671,10 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
                 <span>Audit GitHub</span>
               </button>
+              <button class="attach-item" onclick="menuPrefill('Fais-moi un cours rapide, un quiz interactif et une série d\'exercices GL sur : ')">
+                <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+                <span>Quiz &amp; Exercices GL</span>
+              </button>
             </div>
           </div>
 
@@ -726,6 +730,10 @@
 
       <div class="artifact-pane" id="pane-git" style="padding:18px;gap:12px;">
         <div id="gitOut"></div>
+      </div>
+
+      <div class="artifact-pane" id="pane-quiz" style="padding:18px;gap:14px;">
+        <div id="quizOut"></div>
       </div>
     </aside>
 
@@ -936,7 +944,8 @@
       design_and_build_database: "design_and_build_database()",
       query_live_database: "query_live_database()",
       generate_live_website: "generate_live_website()",
-      audit_public_github_repo: "audit_public_github_repo()"
+      audit_public_github_repo: "audit_public_github_repo()",
+      generate_interactive_quiz: "generate_interactive_quiz()"
     };
 
     function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
@@ -971,7 +980,7 @@
     function openArtifact(pane, titleOverride = "") {
       currentPane = pane;
       document.getElementById("artifactPanel").classList.add("open");
-      ["code", "db", "web", "git"].forEach(k => document.getElementById("pane-" + k).classList.toggle("active", k === pane));
+      ["code", "db", "web", "git", "quiz"].forEach(k => document.getElementById("pane-" + k).classList.toggle("active", k === pane));
 
       const actions = document.getElementById("artifactActions");
       const title = document.getElementById("artifactTitle");
@@ -996,6 +1005,9 @@
         `;
       } else if (pane === "git") {
         title.textContent = (titleOverride || "AUDIT GITHUB").toUpperCase();
+        actions.innerHTML = "";
+      } else if (pane === "quiz") {
+        title.textContent = (titleOverride || "QUIZ & EXERCICES GL").toUpperCase();
         actions.innerHTML = "";
       }
     }
@@ -1357,6 +1369,10 @@
           ${d.findings.length ? d.findings.map(f => `<div style="padding:10px;background:var(--rose-soft);border-radius:10px;margin-bottom:6px;font-size:12.5px;"><strong style="color:var(--rose);">${esc(f.filepath)}:${f.line}</strong> — ${esc(f.message)}</div>`).join("") : `<div style="padding:12px;background:var(--emerald-soft);border-radius:10px;font-size:13px;color:var(--emerald);font-weight:600;">✓ Aucune faille de sécurité critique détectée sur les fichiers audités !</div>`}
         `;
       }
+      if (ev.type === "canvas_quiz") {
+        currentMissionArtifacts.add("quiz");
+        renderInteractiveQuiz(ev.data);
+      }
       if (ev.type === "agent_done") {
         const th = timeline.querySelector(".thinking-bar");
         if (th) th.remove();
@@ -1369,7 +1385,8 @@
           code: "Ouvrir Code ↗",
           db: "Ouvrir Base SQLite ↗",
           web: "Ouvrir Site Web ↗",
-          git: "Ouvrir Audit GitHub ↗"
+          git: "Ouvrir Audit GitHub ↗",
+          quiz: "Ouvrir Quiz & Exercices ↗"
         };
         const reopenBtns = Array.from(currentMissionArtifacts)
           .map(p => `<button class="report-pill" onclick="openArtifact('${p}')">${paneLabels[p] || "Voir livrable ↗"}</button>`)
@@ -1470,6 +1487,89 @@
         saveCurrentToHistory();
         syncLaunchButton();
       }
+    }
+
+    let quizState = { score: 0, answered: new Set(), total: 0, exercises: [] };
+
+    function renderInteractiveQuiz(d) {
+      openArtifact("quiz", `${d.topic || "GL"} • ${d.level || ""}`);
+      const qs = d.questions || [];
+      const exs = d.practice_exercises || [];
+      quizState = { score: 0, answered: new Set(), total: qs.length, exercises: exs };
+
+      let html = `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--surface-2);padding:14px 16px;border-radius:14px;border:1px solid var(--border);margin-bottom:14px;">
+          <div>
+            <div class="mono" style="font-size:10.5px;color:var(--cyan);">${esc(d.topic)} • ${esc(d.level)}</div>
+            <div style="font-size:16px;font-weight:700;margin-top:2px;">${esc(d.title)}</div>
+          </div>
+          <div id="quizScoreBadge" class="mono" style="padding:6px 12px;border-radius:999px;background:var(--cyan-soft);border:1px solid var(--border-strong);color:var(--cyan);font-size:12px;font-weight:700;">Score : 0 / ${qs.length}</div>
+        </div>
+      `;
+
+      qs.forEach((q, qi) => {
+        const optsHtml = (q.options || []).map((opt, oi) =>
+          `<button class="btn btn-ghost quiz-opt" data-qi="${qi}" data-oi="${oi}" onclick="answerQuiz(${qi}, ${oi}, ${q.correct_index}, this)" style="width:100%;justify-content:flex-start;height:auto;min-height:38px;padding:9px 12px;text-align:left;white-space:normal;font-weight:500;">${String.fromCharCode(65 + oi)}. ${esc(opt)}</button>`
+        ).join("");
+        html += `
+          <div id="qcard_${qi}" style="background:var(--surface-2);border:1px solid var(--border);border-radius:14px;padding:15px;margin-bottom:12px;">
+            <div style="font-weight:700;font-size:14px;margin-bottom:10px;"><span style="color:var(--cyan);">Q${qi + 1}.</span> ${esc(q.question)}</div>
+            <div style="display:flex;flex-direction:column;gap:7px;">${optsHtml}</div>
+            <div id="qexp_${qi}" style="display:none;margin-top:10px;padding:9px 11px;border-radius:9px;font-size:12.5px;line-height:1.5;background:rgba(34,211,238,0.08);border-left:3px solid var(--cyan);color:var(--text);">${esc(q.explanation)}</div>
+          </div>
+        `;
+      });
+
+      if (exs.length) {
+        html += `<div class="mono" style="font-size:11px;color:var(--emerald);margin:18px 0 10px;letter-spacing:0.1em;">SÉRIE D'EXERCICES PRATIQUES / TD</div>`;
+        exs.forEach((ex, ei) => {
+          html += `
+            <div style="background:var(--surface-2);border:1px solid var(--border);border-radius:14px;padding:15px;margin-bottom:10px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+                <strong style="font-size:14px;">${ei + 1}. ${esc(ex.title)}</strong>
+                <span class="mono" style="font-size:10.5px;padding:3px 9px;border-radius:999px;background:var(--emerald-soft);color:var(--emerald);">${esc(ex.difficulty)}</span>
+              </div>
+              <p style="font-size:13px;color:var(--muted);line-height:1.55;margin-bottom:10px;">${esc(ex.statement)}</p>
+              <button class="report-pill" onclick="startExerciseInEditor(${ei})">Coder cet exercice dans l'éditeur →</button>
+            </div>
+          `;
+        });
+      }
+      document.getElementById("quizOut").innerHTML = html;
+    }
+
+    function answerQuiz(qi, oi, correctIdx, btnEl) {
+      if (quizState.answered.has(qi)) return;
+      quizState.answered.add(qi);
+      const card = document.getElementById("qcard_" + qi);
+      const btns = card.querySelectorAll(".quiz-opt");
+      btns.forEach((b, idx) => {
+        b.disabled = true;
+        if (idx === correctIdx) {
+          b.style.borderColor = "#10b981";
+          b.style.background = "rgba(16,185,129,0.16)";
+          b.style.color = "#34d399";
+        } else if (idx === oi) {
+          b.style.borderColor = "#fb7185";
+          b.style.background = "rgba(251,113,133,0.16)";
+          b.style.color = "#fda4af";
+        }
+      });
+      if (oi === correctIdx) quizState.score += 1;
+      const badge = document.getElementById("quizScoreBadge");
+      if (badge) badge.textContent = `Score : ${quizState.score} / ${quizState.total}`;
+      const exp = document.getElementById("qexp_" + qi);
+      if (exp) exp.style.display = "block";
+    }
+
+    function startExerciseInEditor(ei) {
+      const ex = quizState.exercises[ei];
+      if (!ex) return;
+      document.getElementById("codeEditor").value = ex.starter_code || `// Exercice : ${ex.title}\n// ${ex.statement}\n\n`;
+      syncCodeIndicator();
+      openArtifact("code", `EXERCICE • ${ex.title}`);
+      document.getElementById("missionInput").value = `Évalue et corrige ma solution pour l'exercice "${ex.title}"`;
+      syncLaunchButton();
     }
 
     async function runSqlQuery() {
