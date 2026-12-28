@@ -296,6 +296,8 @@ def detect_language(code: str, hint: str = "auto") -> str:
         return "php"
     if re.search(r"\b(CREATE\s+TABLE|SELECT\s+.+\s+FROM|INSERT\s+INTO|UPDATE\s+\w+\s+SET)\b", sample, re.I) and "def " not in sample and "function " not in sample:
         return "sql"
+    if any(k in sample for k in ("#include <iostream>", "#include <vector>", "#include <string>", "std::", "using namespace std", "cout <<", "cin >>")):
+        return "cpp"
     if "#include" in sample or "int main(" in sample or "printf(" in sample:
         return "c"
     if "public class " in sample or "public static void main" in sample or "System.out.println" in sample:
@@ -512,6 +514,39 @@ def execute_multilang_code(code: str, language: str) -> dict[str, Any]:
                     "runtime": "PHP CLI",
                     "passed": proc.returncode == 0,
                     "output": ((proc.stdout or "") + "\n" + (proc.stderr or "")).strip(),
+                    "sql_rows": [],
+                }
+
+        if lang in ("cpp", "c++"):
+            gpp_bin = shutil.which("g++")
+            if gpp_bin:
+                f = tmp_path / "main.cpp"
+                f.write_text(code, encoding="utf-8")
+                if re.search(r"\bint\s+main\s*\(", code):
+                    exe_path = tmp_path / ("main.exe" if os.name == "nt" else "main")
+                    comp = subprocess.run([gpp_bin, "-std=c++17", "-Wall", str(f), "-o", str(exe_path)], cwd=tmp, capture_output=True, text=True, timeout=15, env=clean_env)
+                    if comp.returncode != 0:
+                        return {
+                            "executed": True,
+                            "runtime": "Compilateur G++ (C++17)",
+                            "passed": False,
+                            "output": ((comp.stdout or "") + "\n" + (comp.stderr or "")).strip(),
+                            "sql_rows": [],
+                        }
+                    run_p = subprocess.run([str(exe_path)], cwd=tmp, capture_output=True, text=True, timeout=10, env=clean_env)
+                    return {
+                        "executed": True,
+                        "runtime": "Compilateur & Exécution G++ (C++17)",
+                        "passed": run_p.returncode == 0,
+                        "output": ((run_p.stdout or "") + "\n" + (run_p.stderr or "")).strip() or "Exécution C++ réussie.",
+                        "sql_rows": [],
+                    }
+                proc = subprocess.run([gpp_bin, "-std=c++17", "-fsyntax-only", "-Wall", str(f)], cwd=tmp, capture_output=True, text=True, timeout=10, env=clean_env)
+                return {
+                    "executed": True,
+                    "runtime": "Compilateur G++ (C++17)",
+                    "passed": proc.returncode == 0,
+                    "output": ((proc.stdout or "") + "\n" + (proc.stderr or "")).strip() or "Compilation C++ sans erreur.",
                     "sql_rows": [],
                 }
 

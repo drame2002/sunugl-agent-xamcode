@@ -700,7 +700,7 @@ class SunuGLAutonomousAgent:
             if not target.is_file():
                 return {"ok": False, "error": f"Fichier introuvable : {fp}"}
             code = target.read_text(encoding="utf-8", errors="replace")
-            ext_map = {".py": "python", ".js": "javascript", ".ts": "javascript", ".sql": "sql", ".php": "php", ".java": "java", ".c": "c"}
+            ext_map = {".py": "python", ".js": "javascript", ".ts": "javascript", ".sql": "sql", ".php": "php", ".java": "java", ".c": "c", ".cpp": "cpp", ".cc": "cpp", ".cxx": "cpp"}
             lang = ext_map.get(target.suffix.lower()) or detect_language(code, "auto")
 
             # Si Python ou Node, exécute directement dans le vrai dossier projet (gère les imports entre fichiers du dossier !)

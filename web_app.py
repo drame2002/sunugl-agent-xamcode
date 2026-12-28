@@ -203,6 +203,8 @@ class SunuGLHTTPHandler(BaseHTTPRequestHandler):
                 runtimes.append("Java (javac)")
             if shutil.which("gcc"):
                 runtimes.append("GCC (C)")
+            if shutil.which("g++"):
+                runtimes.append("G++ (C++)")
             is_online = cfg["provider"] != "offline"
             self._send_json(
                 {
