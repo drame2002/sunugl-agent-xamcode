@@ -586,6 +586,14 @@
     </div>
 
     <div class="sidebar-foot">
+      <div class="telemetry-chip" style="padding:6px 10px;">
+        <span style="color:var(--muted);font-size:10.5px;">LANGUE</span>
+        <select id="responseLangSelect" style="background:transparent;border:none;color:var(--cyan);font-family:'JetBrains Mono',monospace;font-size:11.5px;font-weight:700;outline:none;cursor:pointer;" title="Langue de réponse de l'Agent">
+          <option value="fr" style="background:#0b0f19;color:#f8fafc;">Français</option>
+          <option value="wolof" style="background:#0b0f19;color:#f8fafc;">Wolof</option>
+          <option value="pulaar" style="background:#0b0f19;color:#f8fafc;">Pulaar</option>
+        </select>
+      </div>
       <div class="telemetry-chip">
         <span style="display:flex;align-items:center;"><span class="status-dot" id="aiDot"></span><span id="aiLbl">GROQ IA</span></span>
         <button style="background:none;border:none;color:var(--muted);cursor:pointer;" onclick="document.body.classList.toggle('light-mode')" title="Mode Clair / Sombre">
@@ -684,11 +692,6 @@
           </button>
 
           <textarea id="missionInput" rows="1" placeholder="Écrivez votre demande..." oninput="syncLaunchButton()" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();launchMission();}"></textarea>
-          <select id="responseLangSelect" class="btn btn-ghost" style="height:36px;padding:0 10px;font-size:12px;" title="Langue de réponse de l'Agent">
-            <option value="fr">FR</option>
-            <option value="wolof">Wolof</option>
-            <option value="pulaar">Pulaar</option>
-          </select>
           <button class="btn btn-agent" id="btnLaunch" onclick="launchMission()" disabled>Exécuter</button>
         </div>
       </div>
