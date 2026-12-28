@@ -1,7 +1,10 @@
 # Sunu Agent — Équipe XamCode-GL (ISI Dieuppeul)
 
 > **Hackathon Agents IA (Tech Galsen × AMEA) — Filière Génie Logiciel (Campus ISI Dieuppeul)**  
-> *« Un agent IA autonome qui planifie, exécute du code en sandbox, instancie de vraies bases SQLite, génère des sites web interactifs et audite des dépôts GitHub en direct. »*
+> **Application Live (HTTPS)** : https://sunugl-agent-xamcode.onrender.com  
+> **Page Présentation** : https://sunugl-agent-xamcode.onrender.com/presentation  
+> **Dépôt GitHub Public** : https://github.com/drame2002/sunugl-agent-xamcode  
+> *« Un agent IA autonome qui planifie, exécute du code en sandbox, met en place des projets complets multi-fichiers, instancie de vraies bases SQLite + apps web Full-Stack connectées, enseigne le Génie Logiciel (Quiz & TD L1–L3) et audite des dépôts GitHub en direct — en Français, Wolof et Pulaar. »*
 
 ---
 
@@ -35,19 +38,25 @@ Les étudiants en Génie Logiciel (L1–L3) et les jeunes développeurs au Sén�
          │
          ▼
 [ Cerveau IA (Modèle + Mémoire multi-tours) ]
-  • Groq Cloud (rotation auto anti-429 : Llama 3.3 70B, Llama 4 Scout, Qwen3 32B, GPT-OSS 120B, Llama 3.1 8B)
+  • Groq Cloud (rotation auto anti-429 : openai/gpt-oss-120b, qwen/qwen3.8-27b, openai/gpt-oss-20b)
   • Google Gemini Interactions API (optionnel dans /admin)
          │
          ▼  (Boucle ReAct autonome avec auto-correction si erreur)
 ┌─────────────────────────────────────────────────────────────────────────┐
-│                         6 OUTILS RÉELS EXÉCUTÉS                         │
+│                        12 OUTILS RÉELS EXÉCUTÉS                         │
 ├─────────────────────────────────────────────────────────────────────────┤
-│ 1. execute_and_verify_code()        → Exécution sandbox + Scan OWASP    │
-│ 2. update_code_editor_and_verify()  → Patch éditeur + Diff + Contre-Audit│
-│ 3. design_and_build_database()      → Crée vraie BDD SQLite + UML + ZIP │
-│ 4. query_live_database()            → Exécute SELECT/INSERT sur projet.db│
-│ 5. generate_live_website()          → Génère site HTML/CSS/JS + Aperçu  │
-│ 6. audit_public_github_repo()       → API GitHub + fuites .env + /100   │
+│  1. scaffold_project()              → Crée un projet complet + .ZIP     │
+│  2. list_project_files()            → Explore les fichiers du projet    │
+│  3. read_project_file()             → Lit un fichier source du dossier  │
+│  4. write_project_file()            → Modifie un fichier + Diff + .ZIP  │
+│  5. run_project_file()              → Exécute script ou unittest        │
+│  6. execute_and_verify_code()       → Exécution sandbox + Scan OWASP    │
+│  7. update_code_editor_and_verify() → Patch éditeur + Diff + Contre-Audit│
+│  8. design_and_build_database()     → Crée vraie BDD SQLite + UML + ZIP │
+│  9. query_live_database()           → Exécute SELECT/INSERT sur projet.db│
+│ 10. generate_live_website()         → App Web Full-Stack connectée BDD  │
+│ 11. audit_public_github_repo()      → Audit dépôt public + Score /100   │
+│ 12. generate_interactive_quiz()     → Quiz QCM live + TD L1/L2/L3 GL    │
 └─────────────────────────────────────────────────────────────────────────┘
          │
          ▼  (Streaming temps réel SSE)
