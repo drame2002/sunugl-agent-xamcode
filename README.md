@@ -4,7 +4,7 @@
 > **Application Live (HTTPS)** : https://sunugl-agent-xamcode.onrender.com  
 > **Page Présentation** : https://sunugl-agent-xamcode.onrender.com/presentation  
 > **Dépôt GitHub Public** : https://github.com/drame2002/sunugl-agent-xamcode  
-> *« Un agent IA autonome qui planifie, exécute du code en sandbox, met en place des projets complets multi-fichiers, instancie de vraies bases SQLite + apps web Full-Stack connectées, enseigne le Génie Logiciel (Quiz & TD L1–L3) et audite des dépôts GitHub en direct — en Français, Wolof et Pulaar. »*
+> *« Un agent IA autonome qui planifie, exécute du code en sandbox, met en place des projets complets multi-fichiers, instancie de vraies bases SQLite + apps web Full-Stack connectées, enseigne le Génie Logiciel (Quiz & TD L1–L3) et audite des dépôts GitHub en direct — en Français et en Wolof. »*
 
 ---
 
