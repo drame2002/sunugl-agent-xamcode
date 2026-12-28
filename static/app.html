@@ -668,6 +668,10 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
                 <span>Créer un projet</span>
               </button>
+              <button class="attach-item" onclick="menuPrefill('Dessine un MCD (Merise) complet avec entités, attributs et cardinalités pour : ')">
+                <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><path d="M10 6.5h4M17.5 10v4"/></svg>
+                <span>MCD / Diagramme UML</span>
+              </button>
               <button class="attach-item" onclick="menuPrefill('Conçois une base de données SQL complète pour : ')">
                 <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v12c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/></svg>
                 <span>Base SQL</span>
@@ -738,6 +742,15 @@
 
       <div class="artifact-pane" id="pane-quiz" style="padding:18px;gap:14px;">
         <div id="quizOut"></div>
+      </div>
+
+      <div class="artifact-pane" id="pane-uml" style="padding:18px;gap:12px;">
+        <div id="umlNotes" style="display:none;background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:12px 14px;font-size:12.5px;color:var(--muted);line-height:1.55;"></div>
+        <div id="umlCanvas" style="flex:1;min-height:300px;background:#060911;border:1px solid var(--border);border-radius:14px;padding:18px;overflow:auto;display:flex;align-items:center;justify-content:center;"></div>
+        <details style="background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:8px 12px;font-size:12px;">
+          <summary class="mono" style="cursor:pointer;color:var(--muted);">Voir le code Mermaid source</summary>
+          <pre id="umlSourceCode" class="mono" style="margin-top:8px;font-size:11px;color:#cbd5e1;white-space:pre-wrap;word-break:break-word;"></pre>
+        </details>
       </div>
     </aside>
 
@@ -950,6 +963,7 @@
       query_live_database: "query_live_database()",
       generate_live_website: "generate_live_website()",
       audit_public_github_repo: "audit_public_github_repo()",
+      render_uml_mcd_diagram: "render_uml_mcd_diagram()",
       generate_interactive_quiz: "generate_interactive_quiz()"
     };
 
@@ -985,7 +999,7 @@
     function openArtifact(pane, titleOverride = "") {
       currentPane = pane;
       document.getElementById("artifactPanel").classList.add("open");
-      ["code", "db", "web", "git", "quiz"].forEach(k => document.getElementById("pane-" + k).classList.toggle("active", k === pane));
+      ["code", "db", "web", "git", "quiz", "uml"].forEach(k => document.getElementById("pane-" + k).classList.toggle("active", k === pane));
 
       const actions = document.getElementById("artifactActions");
       const title = document.getElementById("artifactTitle");
@@ -1014,6 +1028,13 @@
       } else if (pane === "quiz") {
         title.textContent = (titleOverride || "QUIZ & EXERCICES GL").toUpperCase();
         actions.innerHTML = "";
+      } else if (pane === "uml") {
+        title.textContent = (titleOverride || "MCD / DIAGRAMME UML").toUpperCase();
+        actions.innerHTML = `
+          <button class="btn btn-ghost" style="height:30px;padding:0 9px;font-size:12px;" onclick="zoomUml(-0.15)" title="Dézoomer">−</button>
+          <button class="btn btn-ghost" style="height:30px;padding:0 9px;font-size:12px;" onclick="zoomUml(0.15)" title="Zoomer">+</button>
+          <button class="btn btn-agent" style="height:30px;padding:0 12px;font-size:12px;" onclick="downloadUmlSvg()">Télécharger .SVG</button>
+        `;
       }
     }
 
@@ -1388,6 +1409,10 @@
           ${d.findings.length ? d.findings.map(f => `<div style="padding:10px;background:var(--rose-soft);border-radius:10px;margin-bottom:6px;font-size:12.5px;"><strong style="color:var(--rose);">${esc(f.filepath)}:${f.line}</strong> — ${esc(f.message)}</div>`).join("") : `<div style="padding:12px;background:var(--emerald-soft);border-radius:10px;font-size:13px;color:var(--emerald);font-weight:600;">✓ Aucune faille de sécurité critique détectée sur les fichiers audités !</div>`}
         `;
       }
+      if (ev.type === "canvas_uml") {
+        currentMissionArtifacts.add("uml");
+        await renderUmlMcdDiagram(ev.data);
+      }
       if (ev.type === "canvas_quiz") {
         currentMissionArtifacts.add("quiz");
         renderInteractiveQuiz(ev.data);
@@ -1405,7 +1430,8 @@
           db: "Ouvrir Base SQLite ↗",
           web: "Ouvrir Site Web ↗",
           git: "Ouvrir Audit GitHub ↗",
-          quiz: "Ouvrir Quiz & Exercices ↗"
+          quiz: "Ouvrir Quiz & Exercices ↗",
+          uml: "Ouvrir MCD / UML ↗"
         };
         const reopenBtns = Array.from(currentMissionArtifacts)
           .map(p => `<button class="report-pill" onclick="openArtifact('${p}')">${paneLabels[p] || "Voir livrable ↗"}</button>`)
@@ -1506,6 +1532,62 @@
         saveCurrentToHistory();
         syncLaunchButton();
       }
+    }
+
+    let umlZoomLevel = 1;
+    let lastUmlTitle = "diagramme_mcd_uml";
+
+    async function renderUmlMcdDiagram(d) {
+      openArtifact("uml", `${d.diagram_type || "MCD / UML"} • ${d.title || ""}`);
+      umlZoomLevel = 1;
+      lastUmlTitle = String(d.title || "diagramme_mcd_uml").replace(/[^\w\-]+/g, "_").toLowerCase();
+      const notesEl = document.getElementById("umlNotes");
+      if (d.notes) {
+        notesEl.style.display = "block";
+        notesEl.innerHTML = formatMd(d.notes);
+      } else {
+        notesEl.style.display = "none";
+      }
+      const code = d.mermaid_code || "";
+      document.getElementById("umlSourceCode").textContent = code;
+      const canvas = document.getElementById("umlCanvas");
+      if (window.mermaid && code) {
+        try {
+          await mermaid.parse(code);
+          const { svg } = await mermaid.render("uml_" + Date.now(), code);
+          if (svg && !svg.includes("Syntax error")) {
+            canvas.innerHTML = `<div id="umlSvgWrap" style="transform:scale(1);transform-origin:top center;transition:transform 0.15s;width:100%;display:flex;justify-content:center;">${svg}</div>`;
+            return;
+          }
+        } catch (_) {
+          document.querySelectorAll("[id^='duml_'], [id^='der']").forEach(el => el.remove());
+        }
+      }
+      canvas.innerHTML = `<pre style="text-align:left;font-size:11.5px;color:#cbd5e1;white-space:pre-wrap;">${esc(code)}</pre>`;
+    }
+
+    function zoomUml(delta) {
+      umlZoomLevel = Math.max(0.5, Math.min(2.2, umlZoomLevel + delta));
+      const wrap = document.getElementById("umlSvgWrap");
+      if (wrap) wrap.style.transform = `scale(${umlZoomLevel})`;
+    }
+
+    function downloadUmlSvg() {
+      const svgEl = document.querySelector("#umlCanvas svg");
+      if (!svgEl) {
+        alert("Aucun dessin SVG disponible pour ce diagramme.");
+        return;
+      }
+      const xml = new XMLSerializer().serializeToString(svgEl);
+      const blob = new Blob([xml], { type: "image/svg+xml;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${lastUmlTitle}.svg`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
     }
 
     let quizState = { score: 0, answered: new Set(), total: 0, exercises: [] };

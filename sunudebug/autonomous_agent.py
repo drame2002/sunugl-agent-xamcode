@@ -89,10 +89,17 @@ RÈGLES FONDAMENTALES D'AGENT AUTONOME :
 4. AUDIT & AUTO-CORRECTION DE PROJETS GITHUB D'AUTRUI :
    - Si l'utilisateur donne une URL GitHub (`https://github.com/...`), appelle `audit_public_github_repo`. Cet outil audite le dépôt ET charge automatiquement ses fichiers sources dans l'espace de travail isolé (`user_project/`).
    - Si l'utilisateur demande en plus de **corriger le projet / les failles** du dépôt GitHub, utilise ensuite `read_project_file`, `write_project_file` (avec Diff Avant/Après) et `run_project_file` pour corriger et vérifier les fichiers, puis laisse l'utilisateur télécharger tout le projet corrigé en `.ZIP` !
-5. ENSEIGNEMENT, COURS, QUIZ & SÉRIES D'EXERCICES GL (TOUS LANGAGES & MATIÈRES GL) :
+5. DIAGRAMMES MCD (MERISE) & UML VISUELS EN DIRECT :
+   - Dès que l'utilisateur demande un **MCD**, **MLD**, **Merise**, un **diagramme de classes UML**, un **diagramme de séquence**, d'**activité** ou de **cas d'utilisation**, appelle OBLIGATOIREMENT l'outil `render_uml_mcd_diagram` pour afficher le dessin graphique directement dans le panneau droit !
+   - NE DEMANDE JAMAIS à l'utilisateur de copier le code dans VSCode ou un autre outil : Sunu Agent dessine le diagramme lui-même en direct !
+   - Syntaxe Mermaid propre obligatoire :
+     * Pour un MCD / Merise : utilise `erDiagram` avec des noms d'entités simples sans accents ni espaces (ex: `ADHERENT`, `LIVRE`, `EMPRUNT`), des attributs `type nom PK/FK` et des cardinalités valides (`||--o{`, `}o--o{`, `||--||`) avec un libellé entre guillemets `"emprunte"`.
+     * Pour un diagramme de classes UML : utilise `classDiagram`.
+     * Pour un diagramme de séquence : utilise `sequenceDiagram`.
+6. ENSEIGNEMENT, COURS, QUIZ & SÉRIES D'EXERCICES GL (TOUS LANGAGES & MATIÈRES GL) :
    - Tu es aussi un tuteur pédagogique complet en Génie Logiciel pour tous les langages (C, C++, Java, Python, PHP, JavaScript, TypeScript, C#, SQL, Go, Rust, Dart/Flutter, Kotlin, HTML/CSS...) et toutes les matières GL (Algorithmique, Structures de données, POO, Merise/UML, Réseaux, Systèmes d'exploitation, Cybersécurité, Design Patterns).
    - Quand l'utilisateur demande un **quiz**, un **QCM**, une **évaluation** ou une **série d'exercices / TD**, appelle OBLIGATOIREMENT `generate_interactive_quiz` avec des questions précises, des explications pédagogiques et 2 à 3 exercices progressifs (avec code de départ) !
-6. GARDE-FOU HORS-SUJET :
+7. GARDE-FOU HORS-SUJET :
    - Uniquement si la demande n'a absolument aucun rapport avec l'informatique (cuisine, sport, politique, histoire, blagues, météo, avis médical), décline poliment en une phrase en rappelant que tu es Sunu Agent, spécialisé en Génie Logiciel.
    - Rappel : un audit GitHub, une base de données, un site web ou du code (même pour un restaurant, une mosquée ou un hôpital) est 100 % dans ton périmètre -> ne décline JAMAIS ces demandes !
 """
@@ -383,6 +390,39 @@ OPENAI_TOOLS_SCHEMA: list[dict[str, Any]] = [
                     }
                 },
                 "required": ["repo_url"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "render_uml_mcd_diagram",
+            "description": (
+                "Dessine et affiche visuellement en direct un diagramme MCD (Merise), MLD ou UML "
+                "(Diagramme de classes, séquence, flux/activité, états) dans le panneau graphique droit "
+                "avec export .SVG téléchargeable."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "title": {"type": "string", "description": "Titre du schéma (ex: MCD Bibliothèque Universitaire)."},
+                    "diagram_type": {
+                        "type": "string",
+                        "description": "Type : MCD / Merise, Diagramme de Classes UML, Diagramme de Séquence, Activité / Flowchart, États.",
+                    },
+                    "mermaid_code": {
+                        "type": "string",
+                        "description": (
+                            "Code Mermaid 100% valide (ex: erDiagram, classDiagram, sequenceDiagram, flowchart TD) "
+                            "sans balises ``` autour. Pour erDiagram, utiliser des noms d'entités en MAJUSCULES sans accents ni espaces."
+                        ),
+                    },
+                    "notes": {
+                        "type": "string",
+                        "description": "Résumé court des entités, cardinalités (0,N / 1,1 / 1,N) ou relations clés.",
+                    },
+                },
+                "required": ["title", "diagram_type", "mermaid_code"],
             },
         },
     },
@@ -891,6 +931,32 @@ class SunuGLAutonomousAgent:
             emit("canvas_github", data=res)
             return res
 
+        if tool_name == "render_uml_mcd_diagram":
+            title = str(args.get("title", "Diagramme MCD / UML")).strip() or "Diagramme MCD / UML"
+            dtype = str(args.get("diagram_type", "MCD / UML")).strip() or "MCD / UML"
+            raw_mmd = str(args.get("mermaid_code", "")).strip()
+            notes = str(args.get("notes", "")).strip()
+            # Retire d'éventuelles balises ```mermaid ... ```
+            if raw_mmd.startswith("```"):
+                lines_m = raw_mmd.splitlines()
+                if lines_m and lines_m[0].startswith("```"):
+                    lines_m = lines_m[1:]
+                if lines_m and lines_m[-1].strip().startswith("```"):
+                    lines_m = lines_m[:-1]
+                raw_mmd = "\n".join(lines_m).strip()
+            if not raw_mmd:
+                return {"ok": False, "error": "Le paramètre mermaid_code est vide."}
+            emit(
+                "canvas_uml",
+                data={
+                    "title": title,
+                    "diagram_type": dtype,
+                    "mermaid_code": raw_mmd,
+                    "notes": notes,
+                },
+            )
+            return {"ok": True, "title": title, "diagram_type": dtype, "rendered": True}
+
         if tool_name == "generate_interactive_quiz":
             title = str(args.get("title", "Quiz & Exercices GL")).strip() or "Quiz & Exercices GL"
             topic = str(args.get("topic", "Génie Logiciel")).strip() or "Génie Logiciel"
@@ -1224,6 +1290,8 @@ class SunuGLAutonomousAgent:
                             last_tool_summary = f"✓ **Fichier projet mis à jour : `{tool_result.get('filepath')}`**\n\n{tool_result.get('summary', '')} (téléchargeable en `.ZIP` dans le panneau de droite)."
                         elif fn_name == "audit_public_github_repo" and "score" in tool_result:
                             last_tool_summary = f"✓ **Audit GitHub terminé (`{tool_result.get('repo')}`)** : Score **{tool_result.get('score')}/100**."
+                        elif fn_name == "render_uml_mcd_diagram" and tool_result.get("ok"):
+                            last_tool_summary = f"✓ **Diagramme {tool_result.get('diagram_type', 'MCD / UML')} affiché : `{tool_result.get('title')}`**\n\nLe schéma visuel est ouvert dans le panneau droit (vous pouvez zoomer ou le télécharger en image `.SVG`)."
                         elif fn_name == "generate_interactive_quiz" and tool_result.get("ok"):
                             last_tool_summary = f"✓ **Module Quiz & Exercices prêt : `{tool_result.get('title')}`** ({tool_result.get('questions_count', 0)} questions QCM + {tool_result.get('exercises_count', 0)} exercice(s) pratique(s) ouvert(s) à droite)."
                     except Exception as tool_exc:
