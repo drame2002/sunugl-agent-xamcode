@@ -1388,10 +1388,12 @@
         const con = document.getElementById("codeConsole");
         con.style.display = "block";
         const v = ev.data.verification;
+        const flawsCount = (v.owasp_flaws || []).length;
+        const okClean = v.passed && flawsCount === 0;
         const afterHtml = `
-          <div style="padding:8px 10px;border-radius:8px;background:rgba(16,185,129,0.10);border-left:3px solid ${v.passed ? '#10b981' : '#f59e0b'};">
-            <div style="color:${v.passed ? '#10b981' : '#f59e0b'};font-weight:700;margin-bottom:5px;">
-              ${v.passed ? '✓ APRÈS — CORRECTION AUTO VALIDÉE (0 FAILLE)' : '↻ APRÈS — VÉRIFICATION'} (${esc(v.runtime)})
+          <div style="padding:8px 10px;border-radius:8px;background:rgba(16,185,129,0.10);border-left:3px solid ${okClean ? '#10b981' : '#f59e0b'};">
+            <div style="color:${okClean ? '#10b981' : '#f59e0b'};font-weight:700;margin-bottom:5px;">
+              ${okClean ? '✓ APRÈS — EXÉCUTION RÉUSSIE (0 ALERTE OWASP)' : (v.passed ? `⚠ APRÈS — EXÉCUTION OK (${flawsCount} ALERTE(S) OWASP)` : '↻ APRÈS — VÉRIFICATION')} (${esc(v.runtime)})
             </div>
             ${ev.data.diff ? `<div style="margin-bottom:6px;">${renderDiff(ev.data.diff)}</div>` : ""}
             <div style="white-space:pre-wrap;color:#cbd5e1;">${esc(v.output)}</div>

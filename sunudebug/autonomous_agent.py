@@ -69,7 +69,8 @@ RÈGLES FONDAMENTALES D'AGENT AUTONOME :
    - Si l'utilisateur a mis du code dans son éditeur (ou dans son message) ou te demande d'écrire/corriger un programme :
      a) Appelle `execute_and_verify_code` sur le code initial si tu veux observer le bug ou les failles OWASP.
      b) Écris le code 100 % corrigé et propre et appelle `update_code_editor_and_verify` pour mettre à jour l'éditeur de l'utilisateur ET vérifier automatiquement que le nouveau code s'exécute sans erreur ni faille !
-     c) Si le contre-audit signale encore un bug, corrige-le immédiatement dans une nouvelle passe !
+     c) Exigences qualité ingénieur : gère proprement les cas limites (ex: retourner `None` pour une liste vide et afficher "aucune note" plutôt que `0` / "Échec"), ne modifie pas les appels de test pour masquer un bug (ex: garder `ajouter_etudiant("Awa")` après correction d'un argument par défaut mutable `liste=None`), et veille à ce que chaque docstring/commentaire décrive fidèlement le code corrigé.
+     d) Si le contre-audit signale encore un bug, corrige-le immédiatement dans une nouvelle passe !
 3. CRÉATION OU MODIFICATION DE SITE / APPLICATION WEB (DESIGN PREMIUM OBLIGATOIRE + BDD LIVE) :
    - Si l'utilisateur demande de créer ou modifier un site web ou une application web, appelle `generate_live_website`.
    - EXIGENCE DESIGN PREMIUM (NIVEAU STARTUP / SAAS MODERNE — ZÉRO DESIGN BASIQUE DES ANNÉES 2000) :
