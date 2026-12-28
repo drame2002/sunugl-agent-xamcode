@@ -898,25 +898,57 @@
       }
     }
 
+    let cachedBestFrVoice = null;
+
+    function pickBestFrenchVoice() {
+      if (!("speechSynthesis" in window)) return null;
+      const voices = window.speechSynthesis.getVoices() || [];
+      const frVoices = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith("fr"));
+      if (!frVoices.length) return null;
+      // Priorité aux voix Neuronales / Naturelles (Edge Online Natural, Google français, Apple Enhanced)
+      const priorityPatterns = [
+        /natural|neural/i,
+        /denise|henri|vivienne|remy/i,
+        /google/i,
+        /am[eé]lie|thomas|audrey|aurelie/i
+      ];
+      for (const rx of priorityPatterns) {
+        const match = frVoices.find(v => rx.test(v.name || ""));
+        if (match) return match;
+      }
+      return frVoices.find(v => !v.localService) || frVoices[0];
+    }
+
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.onvoiceschanged = () => { cachedBestFrVoice = pickBestFrenchVoice(); };
+      cachedBestFrVoice = pickBestFrenchVoice();
+    }
+
     function speakAgentText(rawText) {
       if (!("speechSynthesis" in window) || !rawText) return;
       window.speechSynthesis.cancel();
-      // Nettoie les blocs de code et le markdown pour une lecture orale naturelle
       const clean = String(rawText)
-        .replace(/```[\s\S]*?```/g, " (voir le code affiché à l'écran) ")
+        .replace(/```[\s\S]*?```/g, ". Le code est affiché à l'écran. ")
+        .replace(/https?:\/\/\S+/g, "le lien affiché")
         .replace(/`([^`]+)`/g, "$1")
-        .replace(/[#*_>•✓✗⛔]/g, " ")
+        .replace(/[#*_>•✓✗⛔|]/g, " ")
         .replace(/\s+/g, " ")
         .trim()
-        .slice(0, 900);
+        .slice(0, 950);
       if (!clean) return;
-      const u = new SpeechSynthesisUtterance(clean);
-      u.lang = "fr-FR";
-      u.rate = 1.03;
-      const voices = window.speechSynthesis.getVoices() || [];
-      const frVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith("fr"));
-      if (frVoice) u.voice = frVoice;
-      window.speechSynthesis.speak(u);
+      const bestVoice = cachedBestFrVoice || pickBestFrenchVoice();
+      // Découpe par phrases pour des pauses respiratoires naturelles
+      const sentences = clean.match(/[^.!?]+[.!?]*/g) || [clean];
+      sentences.forEach(part => {
+        const txt = part.trim();
+        if (!txt) return;
+        const u = new SpeechSynthesisUtterance(txt);
+        u.lang = (bestVoice && bestVoice.lang) || "fr-FR";
+        u.rate = 0.98;
+        u.pitch = 1.0;
+        if (bestVoice) u.voice = bestVoice;
+        window.speechSynthesis.speak(u);
+      });
     }
 
     function listenReport(btnEl) {
