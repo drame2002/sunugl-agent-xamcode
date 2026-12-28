@@ -70,6 +70,25 @@
       font-family: 'JetBrains Mono', monospace; font-size: 11.5px; padding: 5px 11px; border-radius: 8px;
       background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.3); color: var(--emerald);
     }
+
+    @media (max-width: 760px) {
+      .nav {
+        height: auto;
+        padding: 12px 14px;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+      }
+      .nav > div:first-child { justify-content: center; flex-wrap: wrap; text-align: center; }
+      .nav > div:last-child { width: 100%; justify-content: center; flex-wrap: wrap; }
+      .nav .btn { flex: 1; justify-content: center; font-size: 12.5px; padding: 9px 12px; }
+      .container { padding: 22px 14px 0; gap: 18px; }
+      .card { padding: 18px 14px; border-radius: 14px; }
+      .card h2 { font-size: 17px; }
+      .hero h1 { font-size: 24px; }
+      .hero p { font-size: 14px; }
+      .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
@@ -107,9 +126,9 @@
           <p>Double filtre strict : bloque immédiatement toute question hors-sujet (cuisine, sport, politique…) pour rester 100 % métier.</p>
         </div>
         <div class="sub-card">
-          <div class="mono" style="font-size:10.5px;color:var(--amber);margin-bottom:4px;">BRIQUE 03 • 6 OUTILS</div>
+          <div class="mono" style="font-size:10.5px;color:var(--amber);margin-bottom:4px;">BRIQUE 03 • 11 OUTILS</div>
           <h3>Actions Réelles en Direct</h3>
-          <p>Exécute le code en sandbox, crée et interroge <code>projet.db</code> (SQLite3), génère des sites web live et audite GitHub.</p>
+          <p>Exécute le code en sandbox, crée <code>projet.db</code> (SQLite3) + apps web Full-Stack, audite GitHub et génère des Quiz &amp; Exercices GL.</p>
         </div>
         <div class="sub-card">
           <div class="mono" style="font-size:10.5px;color:var(--cyan);margin-bottom:4px;">BRIQUE 04 • MÉMOIRE</div>
