@@ -809,6 +809,9 @@ def audit_github_repository(llm: UnifiedLLMClient, repo_url: str) -> dict[str, A
                 ext in CODE_EXT_MAP
                 and "node_modules/" not in rel
                 and "vendor/" not in rel
+                and "scenarios" not in rel.lower()
+                and "offline_fallback" not in rel.lower()
+                and not rel.lower().startswith("tests/")
                 and info.file_size <= 200_000
                 and len(file_contents) < 10
             ):
@@ -839,10 +842,16 @@ def audit_github_repository(llm: UnifiedLLMClient, repo_url: str) -> dict[str, A
         ext = Path(rel_file).suffix.lower()
         lang = CODE_EXT_MAP[ext]
         languages_found.add(lang)
+        src_lines = content.splitlines()
         for f in scan_multilang_flaws(content, lang):
+            # Ignore les faux positifs d'introspection SQLite interne (PRAGMA / sqlite_master / "{tname}")
+            ln = int(f.get("line", 0) or 0)
+            line_txt = src_lines[ln - 1] if 1 <= ln <= len(src_lines) else ""
+            if "sqlite_master" in line_txt or '"{tname}"' in line_txt or "PRAGMA " in line_txt:
+                continue
             findings.append({**f, "filepath": rel_file})
 
-    # Calcul transparent du Score d'Ingénierie & Cybersécurité sur 100
+    # Calcul équilibré du Score d'Ingénierie & Cybersécurité sur 100
     score = 100
     if not has_readme:
         score -= 10
@@ -850,9 +859,13 @@ def audit_github_repository(llm: UnifiedLLMClient, repo_url: str) -> dict[str, A
         score -= 15
     if not has_tests:
         score -= 15
-    for f in findings:
-        score -= 18 if f.get("severity") == "CRITIQUE" else 8
-    score = max(12, min(100, score))
+    if leaked_env:
+        score -= 35
+    crit_count = sum(1 for f in findings if f.get("severity") == "CRITIQUE" and "env" not in f.get("category", "").lower())
+    warn_count = sum(1 for f in findings if f.get("severity") != "CRITIQUE")
+    score -= min(30, crit_count * 10)
+    score -= min(20, warn_count * 4)
+    score = max(15, min(100, score))
 
     recommendations = []
     if not has_gitignore:
