@@ -644,15 +644,15 @@
             <button class="icon-sq" id="btnToggleCode" onclick="toggleAttachMenu(event)" title="Joindre fichiers, dossier ou code">
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
             </button>
-            <div class="attach-menu" id="attachMenu">
-              <button class="attach-item" onclick="pickFiles()">
+            <div class="attach-menu" id="attachMenu" onclick="event.stopPropagation()">
+              <label for="filePicker" class="attach-item" onclick="document.getElementById('attachMenu').classList.remove('open')">
                 <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
                 <span>Fichiers</span>
-              </button>
-              <button class="attach-item" onclick="pickFolder()">
+              </label>
+              <label for="folderPicker" class="attach-item" onclick="document.getElementById('attachMenu').classList.remove('open')">
                 <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
                 <span>Dossier</span>
-              </button>
+              </label>
               <button class="attach-item" onclick="openCodeFromMenu()">
                 <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
                 <span>Éditeur de code</span>
@@ -676,8 +676,8 @@
             </div>
           </div>
 
-          <input type="file" id="filePicker" multiple style="display:none;" onchange="handleProjectUpload(this.files, false)" />
-          <input type="file" id="folderPicker" webkitdirectory directory multiple style="display:none;" onchange="handleProjectUpload(this.files, true)" />
+          <input type="file" id="filePicker" multiple style="position:fixed;left:-9999px;width:1px;height:1px;opacity:0;" onchange="handleProjectUpload(this.files, false); this.value='';" />
+          <input type="file" id="folderPicker" webkitdirectory directory multiple style="position:fixed;left:-9999px;width:1px;height:1px;opacity:0;" onchange="handleProjectUpload(this.files, true); this.value='';" />
 
           <button class="icon-sq" id="btnMic" onclick="toggleVoiceInput()" title="Dicter votre demande au micro">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
@@ -1109,7 +1109,7 @@
       const payloadFiles = [];
       for (const f of Array.from(fileList)) {
         const rel = (isFolder && f.webkitRelativePath) ? f.webkitRelativePath : f.name;
-        if (skipDirs.some(d => rel.includes(d)) || rel.endsWith(".env") || f.size > 250000) continue;
+        if (skipDirs.some(d => rel.includes(d)) || rel.endsWith(".env") || f.size > 1000000) continue;
         try {
           const text = await f.text();
           if (text.includes("\u0000")) continue; // Ignore les fichiers binaires
@@ -1118,21 +1118,35 @@
         if (payloadFiles.length >= 40) break;
       }
       if (!payloadFiles.length) {
-        alert("Aucun fichier texte/code lisible trouvé dans la sélection.");
+        alert("Aucun fichier texte/code lisible trouvé (sélectionnez un fichier .py, .js, .html, .css, .sql, .php, .java, .c, .txt, .json, .md).");
         return;
       }
-      const res = await fetch("/api/agent/upload_project", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ files: payloadFiles, replace: true })
-      });
-      const d = await res.json();
-      if (res.ok && d.files) {
-        renderProjectFilePills(d.files);
-        openArtifact("code");
-        if (d.files.length) await openProjectFile(d.files[0].path);
+      try {
+        const res = await fetch("/api/agent/upload_project", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ files: payloadFiles, replace: true })
+        });
+        const d = await res.json();
+        if (res.ok && d.files) {
+          renderProjectFilePills(d.files);
+          openArtifact("code");
+          if (d.files.length) await openProjectFile(d.files[0].path);
+        } else {
+          alert("Erreur lors de l'import : " + (d.error || "réessayez"));
+        }
+      } catch (e) {
+        alert("Erreur réseau lors de l'import : " + e.message);
       }
     }
+
+    document.addEventListener("dragover", e => { e.preventDefault(); });
+    document.addEventListener("drop", e => {
+      e.preventDefault();
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+        handleProjectUpload(e.dataTransfer.files, false);
+      }
+    });
 
     async function clearCode() {
       document.getElementById("codeEditor").value = "";
