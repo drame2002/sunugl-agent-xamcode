@@ -756,6 +756,9 @@
             </div>
 
             <div class="composer-right">
+              <button class="composer-ghost-btn" id="btnVoiceReply" onclick="toggleVoiceReply()" title="Activer/désactiver la réponse vocale (discussion orale)">
+                <svg id="voiceReplyIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>
+              </button>
               <button class="composer-ghost-btn" id="btnMic" onclick="toggleVoiceInput()" title="Dicter votre demande au micro">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
               </button>
@@ -873,7 +876,58 @@
     let currentMissionArtifacts = new Set();
     let voiceRec = null;
     let isListening = false;
+    let voiceReplyEnabled = false;
     const HISTORY_KEY = "sunugl_agent_history_v1";
+
+    function toggleVoiceReply() {
+      if (!("speechSynthesis" in window)) {
+        alert("La synthèse vocale n'est pas prise en charge sur ce navigateur.");
+        return;
+      }
+      voiceReplyEnabled = !voiceReplyEnabled;
+      const btn = document.getElementById("btnVoiceReply");
+      const icon = document.getElementById("voiceReplyIcon");
+      btn.classList.toggle("active", voiceReplyEnabled);
+      if (voiceReplyEnabled) {
+        btn.style.color = "var(--cyan)";
+        icon.innerHTML = `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>`;
+      } else {
+        btn.style.color = "";
+        window.speechSynthesis.cancel();
+        icon.innerHTML = `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line>`;
+      }
+    }
+
+    function speakAgentText(rawText) {
+      if (!("speechSynthesis" in window) || !rawText) return;
+      window.speechSynthesis.cancel();
+      // Nettoie les blocs de code et le markdown pour une lecture orale naturelle
+      const clean = String(rawText)
+        .replace(/```[\s\S]*?```/g, " (voir le code affiché à l'écran) ")
+        .replace(/`([^`]+)`/g, "$1")
+        .replace(/[#*_>•✓✗⛔]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, 900);
+      if (!clean) return;
+      const u = new SpeechSynthesisUtterance(clean);
+      u.lang = "fr-FR";
+      u.rate = 1.03;
+      const voices = window.speechSynthesis.getVoices() || [];
+      const frVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith("fr"));
+      if (frVoice) u.voice = frVoice;
+      window.speechSynthesis.speak(u);
+    }
+
+    function listenReport(btnEl) {
+      const rep = btnEl.closest(".agent-report");
+      if (!rep) return;
+      if (window.speechSynthesis && window.speechSynthesis.speaking) {
+        window.speechSynthesis.cancel();
+        return;
+      }
+      speakAgentText(rep.dataset.rawAnswer || rep.innerText);
+    }
 
     function toggleVoiceInput() {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -911,8 +965,11 @@
       voiceRec.onend = () => {
         isListening = false;
         btn.classList.remove("listening");
-        inp.placeholder = "Écrivez votre demande...";
+        inp.placeholder = "Posez n'importe quelle question en Génie Logiciel...";
         syncLaunchButton();
+        if (voiceReplyEnabled && inp.value.trim() && !busy) {
+          launchMission();
+        }
       };
       try { voiceRec.start(); } catch (_) {}
     }
@@ -1502,12 +1559,13 @@
         const reopenBtns = Array.from(currentMissionArtifacts)
           .map(p => `<button class="report-pill" onclick="openArtifact('${p}')">${paneLabels[p] || "Voir livrable ↗"}</button>`)
           .join("");
-        const actionsBar = `<div class="report-actions">${reopenBtns}<button class="report-pill muted" onclick="exportMissionReport(this)">Rapport .md ↓</button></div>`;
+        const actionsBar = `<div class="report-actions">${reopenBtns}<button class="report-pill muted" onclick="listenReport(this)">Écouter</button><button class="report-pill muted" onclick="exportMissionReport(this)">Rapport .md ↓</button></div>`;
         const metaLine = ev.provider
           ? `<div class="mono" style="margin-top:10px;font-size:10.5px;color:var(--muted);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;"><span>MODÈLE : <strong style="color:var(--cyan);">${esc(ev.provider)}</strong></span><span>${ev.tools_used || 0} outil(s) • ${ev.duration_sec || 0}s</span></div>`
           : "";
         rep.innerHTML = formatMd(ev.answer || "Mission terminée.") + actionsBar + metaLine;
         timeline.appendChild(rep);
+        if (voiceReplyEnabled) speakAgentText(ev.answer || "");
         scrollStream();
       }
       if (ev.type === "agent_error") {
