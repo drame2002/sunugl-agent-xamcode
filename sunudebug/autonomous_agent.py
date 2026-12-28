@@ -58,7 +58,10 @@ RÈGLES FONDAMENTALES D'AGENT AUTONOME :
      * Établissement ("etablissement"/"école"/"lycée") -> Tables : `classes`, `eleves`, `enseignants`, `matieres`, `notes`, `frais_scolarite` | Site web : filières, inscriptions élèves, emploi du temps, portail parents/notes.
    - Si on te demande une base de données, conçois un schéma relationnel COMPLET, RICHE et 100 % SUR MESURE (5 à 7 tables en français avec clés primaires, clés étrangères, contraintes CHECK et données réalistes du domaine) puis appelle OBLIGATOIREMENT `design_and_build_database`.
    - Si SQLite renvoie une erreur SQL, lis l'erreur et rappelle `design_and_build_database` avec le SQL corrigé jusqu'à ce qu'elle fonctionne à 100 %.
-2. TRAVAIL SUR FICHIERS & DOSSIERS IMPORTÉS PAR L'UTILISATEUR (MULTI-FICHIERS) :
+2. CRÉATION DE PROJET COMPLET MULTI-FICHIERS & TRAVAIL SUR DOSSIERS IMPORTÉS :
+   - Si l'utilisateur demande de **mettre en place / créer / générer un projet complet** (ex: projet Python/FastAPI/Flask, Node.js/Express, PHP, Java, C, site multi-fichiers HTML/CSS/JS, etc.) :
+     a) Appelle `scaffold_project` en 1 seule fois avec l'arborescence complète et fonctionnelle (`README.md`, fichiers sources organisés, tests unitaires...).
+     b) Appelle ensuite `run_project_file` (ex: `main.py` ou `unittest`) pour vérifier que le projet créé s'exécute sans erreur ! L'utilisateur peut parcourir chaque fichier à droite et tout télécharger en `.ZIP`.
    - Quand l'utilisateur a importé un ou plusieurs fichiers ou un dossier complet :
      a) Utilise `list_project_files`, `read_project_file`, `run_project_file` (pour exécuter son script/tests ou scanner les failles OWASP) et `write_project_file` (pour corriger ou créer des fichiers dans son dossier).
      b) Après modification via `write_project_file`, relance `run_project_file` pour vérifier que le projet corrigé fonctionne sans erreur !
@@ -149,6 +152,36 @@ def check_off_topic_guardrail(user_message: str, editor_code: str, response_lang
 
 
 OPENAI_TOOLS_SCHEMA: list[dict[str, Any]] = [
+    {
+        "type": "function",
+        "function": {
+            "name": "scaffold_project",
+            "description": (
+                "Met en place et crée en 1 seule fois un projet logiciel complet multi-fichiers "
+                "(arborescence propre : README.md, code source, modèles, routes, tests unitaires...) "
+                "et génère immédiatement l'archive .ZIP téléchargeable."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "project_name": {"type": "string", "description": "Nom du projet (ex: API_Gestion_Clinique_Dakar)."},
+                    "files": {
+                        "type": "array",
+                        "description": "Liste des fichiers du projet à créer (3 à 10 fichiers complets et fonctionnels).",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "path": {"type": "string", "description": "Chemin relatif du fichier (ex: main.py, src/models.py, README.md)."},
+                                "content": {"type": "string", "description": "Contenu complet du fichier."},
+                            },
+                            "required": ["path", "content"],
+                        },
+                    },
+                },
+                "required": ["project_name", "files"],
+            },
+        },
+    },
     {
         "type": "function",
         "function": {
@@ -514,6 +547,36 @@ class SunuGLAutonomousAgent:
         editor_code_before: str,
         emit: Callable[..., None],
     ) -> dict[str, Any]:
+        if tool_name == "scaffold_project":
+            project_name = str(args.get("project_name", "Projet_SunuAgent")).strip() or "Projet_SunuAgent"
+            raw_files = args.get("files") or []
+            clean_files = [
+                {"path": str(f.get("path", "")).strip(), "content": str(f.get("content", ""))}
+                for f in raw_files[:20]
+                if isinstance(f, dict) and str(f.get("path", "")).strip()
+            ]
+            if not clean_files:
+                return {"ok": False, "error": "Aucun fichier fourni dans 'files'."}
+            saved = self.save_uploaded_project(clean_files, replace=True)
+            first_file = clean_files[0]
+            emit(
+                "canvas_project_updated",
+                data={
+                    "filepath": first_file["path"],
+                    "content": first_file["content"],
+                    "summary": f"Projet complet créé : {project_name} ({len(saved)} fichiers)",
+                    "diff": "",
+                    "files": saved,
+                    "owasp_flaws": [],
+                },
+            )
+            return {
+                "ok": True,
+                "project_name": project_name,
+                "files_created": [f["path"] for f in saved],
+                "download_url": "/api/agent/project.zip",
+            }
+
         if tool_name == "list_project_files":
             listing = self.list_uploaded_files()
             return {"files_count": len(listing), "files": listing}
@@ -1156,6 +1219,9 @@ class SunuGLAutonomousAgent:
                             last_tool_summary = f"✓ **Base de données SQLite créée : `{tool_result.get('project_name')}`**\n\nTables instanciées et peuplées ({len(tool_result.get('tables_created', []))}) : `{tbl_names}`.\nVous pouvez explorer chaque table, exécuter vos propres requêtes SQL ou télécharger le projet `.ZIP` dans le panneau de droite."
                         elif fn_name == "generate_live_website" and tool_result.get("ok"):
                             last_tool_summary = f"✓ **Site web généré : `{tool_result.get('site_title')}`**\n\nL'aperçu interactif est ouvert à droite (cliquez sur **Plein écran ↗** ou **.ZIP** pour le télécharger)."
+                        elif fn_name == "scaffold_project" and tool_result.get("ok"):
+                            fnames = ", ".join(tool_result.get("files_created", []))
+                            last_tool_summary = f"✓ **Projet complet mis en place : `{tool_result.get('project_name')}`**\n\nFichiers créés : `{fnames}`.\nParcourez chaque onglet de fichier dans le panneau de droite et cliquez sur **.ZIP** pour télécharger tout le projet !"
                         elif fn_name == "write_project_file" and tool_result.get("ok"):
                             last_tool_summary = f"✓ **Fichier projet mis à jour : `{tool_result.get('filepath')}`**\n\n{tool_result.get('summary', '')} (téléchargeable en `.ZIP` dans le panneau de droite)."
                         elif fn_name == "audit_public_github_repo" and "score" in tool_result:
