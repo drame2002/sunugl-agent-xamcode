@@ -757,8 +757,13 @@ CODE_EXT_MAP = {
 }
 
 
-def audit_github_repository(llm: UnifiedLLMClient, repo_url: str) -> dict[str, Any]:
-    """Inspecte en direct un vrai dépôt public GitHub via son archive ZIP (zéro limite API 403 sur Render)."""
+def audit_github_repository(
+    llm: UnifiedLLMClient,
+    repo_url: str,
+    extract_to_dir: Path | None = None,
+) -> dict[str, Any]:
+    """Inspecte en direct un vrai dépôt public GitHub via son archive ZIP (zéro limite API 403 sur Render).
+    Si extract_to_dir est fourni, importe aussi les fichiers code du dépôt dans l'espace de travail pour auto-correction."""
     t0 = time.time()
     m = re.search(r"github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)", repo_url.strip())
     if not m:
@@ -795,30 +800,55 @@ def audit_github_repository(llm: UnifiedLLMClient, repo_url: str) -> dict[str, A
 
     all_paths: list[str] = []
     file_contents: dict[str, str] = {}
+    extracted_count = 0
+    if extract_to_dir is not None:
+        import shutil as _shutil
+        if extract_to_dir.exists():
+            _shutil.rmtree(extract_to_dir, ignore_errors=True)
+        extract_to_dir.mkdir(parents=True, exist_ok=True)
+
     with zipfile.ZipFile(io.BytesIO(zip_bytes)) as zf:
         for info in zf.infolist():
             if info.is_dir():
                 continue
             parts = info.filename.split("/", 1)
             rel = parts[1] if len(parts) == 2 else parts[0]
-            if not rel:
+            if not rel or ".." in Path(rel).parts:
                 continue
             all_paths.append(rel)
             ext = Path(rel).suffix.lower()
+            is_skip = (
+                "node_modules/" in rel
+                or "vendor/" in rel
+                or ".git/" in rel
+                or "__pycache__/" in rel
+                or rel.endswith(".env")
+            )
+            raw_text: str | None = None
+            if not is_skip and info.file_size <= 250_000 and (ext in CODE_EXT_MAP or ext in {".html", ".css", ".json", ".md", ".txt", ".yml", ".yaml"}):
+                try:
+                    raw_bytes = zf.read(info)
+                    if b"\x00" not in raw_bytes:
+                        raw_text = raw_bytes.decode("utf-8", errors="replace")
+                except Exception:
+                    raw_text = None
+
+            if raw_text is not None and extract_to_dir is not None and extracted_count < 40:
+                target_f = (extract_to_dir / rel).resolve()
+                if extract_to_dir.resolve() in target_f.parents:
+                    target_f.parent.mkdir(parents=True, exist_ok=True)
+                    target_f.write_text(raw_text.replace("\r\n", "\n"), encoding="utf-8")
+                    extracted_count += 1
+
             if (
-                ext in CODE_EXT_MAP
-                and "node_modules/" not in rel
-                and "vendor/" not in rel
+                raw_text is not None
+                and ext in CODE_EXT_MAP
                 and "scenarios" not in rel.lower()
                 and "offline_fallback" not in rel.lower()
                 and not rel.lower().startswith("tests/")
-                and info.file_size <= 200_000
                 and len(file_contents) < 10
             ):
-                try:
-                    file_contents[rel] = zf.read(info).decode("utf-8", errors="replace")
-                except Exception:
-                    pass
+                file_contents[rel] = raw_text
 
     has_readme = any(p.lower().startswith("readme") for p in all_paths)
     has_gitignore = ".gitignore" in all_paths

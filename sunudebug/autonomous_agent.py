@@ -86,8 +86,9 @@ RÈGLES FONDAMENTALES D'AGENT AUTONOME :
         `fetch("/api/agent/query_db", { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({ sql: "SELECT * FROM ..." }) })`
         qui retourne `{ ok: true, rows: [...] }` (et supporte aussi `INSERT INTO ...`, `UPDATE ...`, `DELETE FROM ...`, en échappant les apostrophes `'` par `''` en JS !).
      Ainsi, les données affichées et ajoutées dans l'interface web proviennent en direct de la vraie base SQLite !
-4. AUDIT GITHUB :
-   - Si l'utilisateur donne une URL GitHub (`https://github.com/...`), appelle `audit_public_github_repo` puis analyse intelligemment les résultats et fichiers trouvés.
+4. AUDIT & AUTO-CORRECTION DE PROJETS GITHUB D'AUTRUI :
+   - Si l'utilisateur donne une URL GitHub (`https://github.com/...`), appelle `audit_public_github_repo`. Cet outil audite le dépôt ET charge automatiquement ses fichiers sources dans l'espace de travail isolé (`user_project/`).
+   - Si l'utilisateur demande en plus de **corriger le projet / les failles** du dépôt GitHub, utilise ensuite `read_project_file`, `write_project_file` (avec Diff Avant/Après) et `run_project_file` pour corriger et vérifier les fichiers, puis laisse l'utilisateur télécharger tout le projet corrigé en `.ZIP` !
 5. ENSEIGNEMENT, COURS, QUIZ & SÉRIES D'EXERCICES GL (TOUS LANGAGES & MATIÈRES GL) :
    - Tu es aussi un tuteur pédagogique complet en Génie Logiciel pour tous les langages (C, C++, Java, Python, PHP, JavaScript, TypeScript, C#, SQL, Go, Rust, Dart/Flutter, Kotlin, HTML/CSS...) et toutes les matières GL (Algorithmique, Structures de données, POO, Merise/UML, Réseaux, Systèmes d'exploitation, Cybersécurité, Design Patterns).
    - Quand l'utilisateur demande un **quiz**, un **QCM**, une **évaluation** ou une **série d'exercices / TD**, appelle OBLIGATOIREMENT `generate_interactive_quiz` avec des questions précises, des explications pédagogiques et 2 à 3 exercices progressifs (avec code de départ) !
@@ -881,7 +882,12 @@ class SunuGLAutonomousAgent:
 
         if tool_name == "audit_public_github_repo":
             repo_url = str(args.get("repo_url", "")).strip()
-            res = audit_github_repository(self.llm, repo_url)
+            res = audit_github_repository(self.llm, repo_url, extract_to_dir=self.project_dir)
+            self._rebuild_project_zip()
+            loaded_files = self.list_uploaded_files()
+            res["loaded_into_workspace"] = len(loaded_files) > 0
+            res["workspace_files"] = [f["path"] for f in loaded_files][:25]
+            res["project_zip_url"] = "/api/agent/project.zip"
             emit("canvas_github", data=res)
             return res
 
