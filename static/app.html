@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SunuGL Agent — Autonomous Software Engineering AI</title>
+  <title>Sunu Agent — Autonomous Software Engineering AI</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -552,7 +552,7 @@
     </button>
     <div style="display:flex;align-items:center;gap:8px;cursor:pointer;" onclick="resetSession()">
       <div class="mini-orb" style="width:24px;height:24px;"></div>
-      <span style="font-size:15px;font-weight:700;letter-spacing:-0.02em;">SunuGL <span style="color:var(--cyan);">Agent</span></span>
+      <span style="font-size:15px;font-weight:700;letter-spacing:-0.02em;">Sunu <span style="color:var(--cyan);">Agent</span></span>
     </div>
     <button class="icon-sq" onclick="resetSession()" title="Nouvelle mission" style="color:var(--cyan);">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
@@ -566,7 +566,7 @@
       <div class="agent-brand" onclick="resetSession()">
         <div class="mini-orb"></div>
         <div>
-          <div style="font-size:16px;font-weight:700;letter-spacing:-0.02em;">SunuGL <span style="color:var(--cyan);">Agent</span></div>
+          <div style="font-size:16px;font-weight:700;letter-spacing:-0.02em;">Sunu <span style="color:var(--cyan);">Agent</span></div>
           <div class="mono" style="font-size:9.5px;color:var(--muted);">XAMCODE-GL • ISI</div>
         </div>
       </div>
@@ -609,7 +609,7 @@
         <div class="agent-hero" id="welcomeBox">
           <div class="neural-core"></div>
           <div class="mono" style="font-size:11px;color:var(--cyan);letter-spacing:0.14em;margin-bottom:8px;">AUTONOMOUS SOFTWARE ENGINEERING AGENT</div>
-          <h1>Confiez une mission à SunuGL Agent</h1>
+          <h1>Confiez une mission à Sunu Agent</h1>
           <p>L'agent planifie, exécute du code en sandbox, instancie de vraies bases SQLite, crée des sites web et audite vos dépôts GitHub.</p>
           <div class="starter-grid">
             <button class="starter-card" onclick="openArtifact('code')">
@@ -830,11 +830,11 @@
 
     function exportMissionReport(btnEl) {
       const reportEl = btnEl.closest(".agent-report");
-      const promptTxt = reportEl ? (reportEl.dataset.prompt || "Mission SunuGL Agent") : "Mission SunuGL Agent";
+      const promptTxt = reportEl ? (reportEl.dataset.prompt || "Mission Sunu Agent") : "Mission Sunu Agent";
       const rawAnswer = reportEl ? (reportEl.dataset.rawAnswer || reportEl.innerText) : "";
-      const providerTxt = reportEl ? (reportEl.dataset.provider || "SunuGL Agent") : "SunuGL Agent";
+      const providerTxt = reportEl ? (reportEl.dataset.provider || "Sunu Agent") : "Sunu Agent";
       const now = new Date().toLocaleString("fr-FR");
-      const md = `# Rapport de Mission — SunuGL Agent (XamCode-GL)\n\n` +
+      const md = `# Rapport de Mission — Sunu Agent (XamCode-GL)\n\n` +
         `- **Date** : ${now}\n` +
         `- **Moteur IA** : ${providerTxt}\n` +
         `- **Demande** : ${promptTxt}\n\n` +
@@ -843,7 +843,7 @@
       const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = `rapport_sunugl_${Date.now()}.md`;
+      a.download = `rapport_sunu_agent_${Date.now()}.md`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1500);
     }
@@ -1160,7 +1160,7 @@
         <div class="agent-hero" id="welcomeBox">
           <div class="neural-core"></div>
           <div class="mono" style="font-size:11px;color:var(--cyan);letter-spacing:0.14em;margin-bottom:8px;">AUTONOMOUS SOFTWARE ENGINEERING AGENT</div>
-          <h1>Confiez une mission à SunuGL Agent</h1>
+          <h1>Confiez une mission à Sunu Agent</h1>
           <p>L'agent planifie, exécute du code en sandbox, instancie de vraies bases SQLite, crée des sites web et audite vos dépôts GitHub.</p>
           <div class="starter-grid">
             <button class="starter-card" onclick="openArtifact('code')">
@@ -1345,7 +1345,7 @@
         rep.className = "agent-report";
         rep.dataset.prompt = currentMissionPrompt;
         rep.dataset.rawAnswer = ev.answer || "Mission terminée.";
-        rep.dataset.provider = ev.provider || "SunuGL Agent";
+        rep.dataset.provider = ev.provider || "Sunu Agent";
         const paneLabels = {
           code: "Ouvrir Code ↗",
           db: "Ouvrir Base SQLite ↗",

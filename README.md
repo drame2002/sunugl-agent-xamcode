@@ -1,4 +1,4 @@
-# SunuGL Agent — Équipe XamCode-GL (ISI Dieuppeul)
+# Sunu Agent — Équipe XamCode-GL (ISI Dieuppeul)
 
 > **Hackathon Agents IA (Tech Galsen × AMEA) — Filière Génie Logiciel (Campus ISI Dieuppeul)**  
 > *« Un agent IA autonome qui planifie, exécute du code en sandbox, instancie de vraies bases SQLite, génère des sites web interactifs et audite des dépôts GitHub en direct. »*
