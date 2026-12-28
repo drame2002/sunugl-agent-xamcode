@@ -758,43 +758,70 @@ CODE_EXT_MAP = {
 
 
 def audit_github_repository(llm: UnifiedLLMClient, repo_url: str) -> dict[str, Any]:
-    """Inspecte en direct un vrai dépôt public GitHub (arborescence, secrets, multi-langages OWASP, score /100)."""
+    """Inspecte en direct un vrai dépôt public GitHub via son archive ZIP (zéro limite API 403 sur Render)."""
     t0 = time.time()
     m = re.search(r"github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)", repo_url.strip())
     if not m:
         raise ValueError("URL GitHub invalide. Format attendu : https://github.com/utilisateur/depot")
 
     owner, repo = m.group(1), m.group(2).removesuffix(".git")
-    headers = {"User-Agent": "SunuGL-Auditor-ISI/2.0", "Accept": "application/vnd.github+json"}
+    headers = {"User-Agent": "SunuAgent-Auditor-ISI/3.0"}
 
-    req_meta = urllib.request.Request(f"https://api.github.com/repos/{owner}/{repo}", headers=headers)
-    try:
-        with urllib.request.urlopen(req_meta, timeout=15) as resp:
-            meta = json.loads(resp.read().decode("utf-8"))
-    except urllib.error.HTTPError as exc:
-        raise RuntimeError(f"Impossible d'accéder au dépôt GitHub '{owner}/{repo}' (HTTP {exc.code}). Vérifiez qu'il est public.") from exc
+    zip_bytes: bytes | None = None
+    default_branch = "main"
+    last_http = 0
+    for branch_lbl, zip_url in (
+        ("HEAD", f"https://codeload.github.com/{owner}/{repo}/zip/HEAD"),
+        ("main", f"https://codeload.github.com/{owner}/{repo}/zip/refs/heads/main"),
+        ("master", f"https://codeload.github.com/{owner}/{repo}/zip/refs/heads/master"),
+    ):
+        try:
+            req = urllib.request.Request(zip_url, headers=headers)
+            with urllib.request.urlopen(req, timeout=20) as resp:
+                zip_bytes = resp.read()
+                if zip_bytes:
+                    default_branch = branch_lbl
+                    break
+        except urllib.error.HTTPError as exc:
+            last_http = exc.code
+            continue
+        except Exception:
+            continue
 
-    default_branch = meta.get("default_branch", "main")
-    req_tree = urllib.request.Request(
-        f"https://api.github.com/repos/{owner}/{repo}/git/trees/{default_branch}?recursive=1",
-        headers=headers,
-    )
-    with urllib.request.urlopen(req_tree, timeout=15) as resp:
-        tree_data = json.loads(resp.read().decode("utf-8"))
+    if not zip_bytes:
+        raise RuntimeError(
+            f"Impossible de télécharger le dépôt GitHub '{owner}/{repo}' (HTTP {last_http or 'réseau'}). Vérifiez qu'il existe et qu'il est public."
+        )
 
-    blobs = [item for item in tree_data.get("tree", []) if item.get("type") == "blob"]
-    all_paths = [b["path"] for b in blobs]
+    all_paths: list[str] = []
+    file_contents: dict[str, str] = {}
+    with zipfile.ZipFile(io.BytesIO(zip_bytes)) as zf:
+        for info in zf.infolist():
+            if info.is_dir():
+                continue
+            parts = info.filename.split("/", 1)
+            rel = parts[1] if len(parts) == 2 else parts[0]
+            if not rel:
+                continue
+            all_paths.append(rel)
+            ext = Path(rel).suffix.lower()
+            if (
+                ext in CODE_EXT_MAP
+                and "node_modules/" not in rel
+                and "vendor/" not in rel
+                and info.file_size <= 200_000
+                and len(file_contents) < 10
+            ):
+                try:
+                    file_contents[rel] = zf.read(info).decode("utf-8", errors="replace")
+                except Exception:
+                    pass
 
     has_readme = any(p.lower().startswith("readme") for p in all_paths)
     has_gitignore = ".gitignore" in all_paths
     has_tests = any("test" in p.lower() for p in all_paths)
     leaked_env = [p for p in all_paths if p.endswith(".env") and not p.endswith(".example")]
-
-    # Sélection des 6 premiers fichiers de code pertinents à auditer en profondeur
-    code_files = [
-        p for p in all_paths
-        if Path(p).suffix.lower() in CODE_EXT_MAP and "node_modules" not in p and "vendor/" not in p
-    ][:6]
+    code_files = list(file_contents.keys())
 
     findings: list[dict[str, Any]] = []
     languages_found: set[str] = set()
@@ -808,18 +835,12 @@ def audit_github_repository(llm: UnifiedLLMClient, repo_url: str) -> dict[str, A
             "message": "Un fichier .env réel est publié sur GitHub (disqualification Hackathon / vol de clés API) !",
         })
 
-    for rel_file in code_files:
+    for rel_file, content in file_contents.items():
         ext = Path(rel_file).suffix.lower()
         lang = CODE_EXT_MAP[ext]
         languages_found.add(lang)
-        raw_url = f"https://raw.githubusercontent.com/{owner}/{repo}/{default_branch}/{urllib.request.quote(rel_file)}"
-        try:
-            with urllib.request.urlopen(urllib.request.Request(raw_url, headers=headers), timeout=10) as r:
-                content = r.read().decode("utf-8", errors="replace")
-            for f in scan_multilang_flaws(content, lang):
-                findings.append({**f, "filepath": rel_file})
-        except Exception:
-            continue
+        for f in scan_multilang_flaws(content, lang):
+            findings.append({**f, "filepath": rel_file})
 
     # Calcul transparent du Score d'Ingénierie & Cybersécurité sur 100
     score = 100
@@ -848,7 +869,7 @@ def audit_github_repository(llm: UnifiedLLMClient, repo_url: str) -> dict[str, A
         "branch": default_branch,
         "total_files": len(all_paths),
         "audited_files": code_files,
-        "languages": sorted(languages_found) or [meta.get("language") or "inconnu"],
+        "languages": sorted(languages_found) or ["inconnu"],
         "checks": {
             "has_readme": has_readme,
             "has_gitignore": has_gitignore,
