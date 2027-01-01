@@ -629,6 +629,11 @@
         <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg>
         <span>Équipe</span>
       </button>
+
+      <button class="rail-btn" onclick="closeMobileDrawer();document.getElementById('ideModal').style.display='flex'">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+        <span>Extensions IDE</span>
+      </button>
     </div>
 
     <div class="history-wrap">
@@ -821,6 +826,41 @@
       </div>
     </aside>
 
+  </div>
+
+  <!-- MODALE EXTENSIONS IDE (VS CODE & INTELLIJ / PYCHARM) -->
+  <div class="modal-bg" id="ideModal" onclick="if(event.target===this)this.style.display='none'">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px;flex-wrap:wrap;">
+        <div>
+          <div class="mono" style="font-size:10.5px;color:var(--cyan);">INTÉGRATION DIRECTE DANS VOTRE ÉDITEUR</div>
+          <h2 style="font-size:19px;font-weight:700;">Sunu Agent pour VS Code &amp; IntelliJ</h2>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <a href="/api/ide/plugins.zip" class="btn btn-agent" style="height:34px;font-size:12px;">Télécharger Plugins (.ZIP)</a>
+          <button class="btn btn-ghost" style="height:34px;font-size:12px;" onclick="document.getElementById('ideModal').style.display='none'">Fermer</button>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;">
+        <div style="background:var(--surface-2);padding:14px;border-radius:12px;border:1px solid var(--border);">
+          <div class="mono" style="font-size:10.5px;color:var(--cyan);margin-bottom:4px;">VISUAL STUDIO CODE</div>
+          <div style="font-weight:700;margin-bottom:6px;">Extension Native (.vscode)</div>
+          <p style="font-size:12.5px;color:var(--muted);line-height:1.55;">
+            1. Décompressez le ZIP et copiez <code>vscode-sunu-agent</code> dans <code>~/.vscode/extensions/</code>.<br/>
+            2. Redémarrez VS Code → clic droit dans n'importe quel fichier → <strong>Sunu Agent: Corriger le fichier actif</strong> (avec soulignement rouge OWASP + Ctrl+Z).
+          </p>
+        </div>
+        <div style="background:var(--surface-2);padding:14px;border-radius:12px;border:1px solid var(--border);">
+          <div class="mono" style="font-size:10.5px;color:var(--emerald);margin-bottom:4px;">INTELLIJ IDEA • PYCHARM • TERMINAL</div>
+          <div style="font-weight:700;margin-bottom:6px;">Client CLI Universel (External Tool)</div>
+          <p style="font-size:12.5px;color:var(--muted);line-height:1.55;">
+            Dans IntelliJ / PyCharm : <em>Settings → Tools → External Tools → +</em> :<br/>
+            <code>python sunu_ide.py fix "$FilePath$"</code><br/>
+            Clic droit sur un fichier → corrige en place avec sauvegarde <code>.bak</code> automatique !
+          </p>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- MODALE ÉQUIPE -->

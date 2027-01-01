@@ -1,0 +1,69 @@
+{
+  "name": "sunu-agent-vscode",
+  "displayName": "Sunu Agent — AI Auto-Debugger & Security (XamCode-GL)",
+  "description": "Corrige automatiquement vos bugs, détecte les failles OWASP avec soulignement rouge en direct et exécute votre code via Sunu Agent (ISI Dieuppeul).",
+  "version": "1.0.0",
+  "publisher": "xamcode-gl",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Linters",
+    "Programming Languages",
+    "Other"
+  ],
+  "activationEvents": [
+    "onCommand:sunuAgent.fixFile",
+    "onCommand:sunuAgent.scanFile",
+    "onCommand:sunuAgent.fixSelection"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "sunuAgent.fixFile",
+        "title": "Sunu Agent: Corriger le fichier actif"
+      },
+      {
+        "command": "sunuAgent.scanFile",
+        "title": "Sunu Agent: Scanner les bugs & failles OWASP"
+      },
+      {
+        "command": "sunuAgent.fixSelection",
+        "title": "Sunu Agent: Corriger la sélection"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "sunuAgent.fixFile",
+          "group": "navigation@1"
+        },
+        {
+          "command": "sunuAgent.scanFile",
+          "group": "navigation@2"
+        },
+        {
+          "command": "sunuAgent.fixSelection",
+          "when": "editorHasSelection",
+          "group": "navigation@3"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Sunu Agent",
+      "properties": {
+        "sunuAgent.serverUrl": {
+          "type": "string",
+          "default": "https://sunugl-agent-xamcode.onrender.com",
+          "description": "URL du serveur Sunu Agent (Cloud Render ou http://127.0.0.1:8080 en local)."
+        },
+        "sunuAgent.includeWolof": {
+          "type": "boolean",
+          "default": false,
+          "description": "Inclure une astuce pédagogique en Wolof dans le rapport."
+        }
+      }
+    }
+  }
+}

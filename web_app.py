@@ -15,6 +15,7 @@ Architecture :
 from __future__ import annotations
 
 import argparse
+import io
 import json
 import os
 import queue
@@ -24,6 +25,7 @@ import sys
 import threading
 import time
 import webbrowser
+import zipfile
 from http import HTTPStatus
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -250,6 +252,27 @@ class SunuGLHTTPHandler(BaseHTTPRequestHandler):
                 self._send_json({"error": "Demandez d'abord à l'Agent de créer un site web."}, status=HTTPStatus.NOT_FOUND)
                 return
             self._send_html_file(site_html)
+            return
+
+        if route == "/api/ide/plugins.zip":
+            ide_dir = BASE_DIR / "ide-plugins"
+            if not ide_dir.is_dir():
+                self._send_json({"error": "Plugins IDE introuvables."}, status=HTTPStatus.NOT_FOUND)
+                return
+            buf = io.BytesIO()
+            with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+                for p in sorted(ide_dir.rglob("*")):
+                    if p.is_file():
+                        zf.write(p, arcname=f"SunuAgent_IDE_Plugins/{p.relative_to(ide_dir).as_posix()}")
+            zbytes = buf.getvalue()
+            self.close_connection = True
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "application/zip")
+            self.send_header("Content-Disposition", 'attachment; filename="SunuAgent_VSCode_IntelliJ_Plugins.zip"')
+            self.send_header("Content-Length", str(len(zbytes)))
+            self.send_header("Connection", "close")
+            self.end_headers()
+            self.wfile.write(zbytes)
             return
 
         if route == "/api/agent/project.zip":
@@ -480,6 +503,70 @@ class SunuGLHTTPHandler(BaseHTTPRequestHandler):
                     self.wfile.flush()
                 except (BrokenPipeError, ConnectionResetError, OSError):
                     break
+            return
+
+        # ----------------------------------------------------------------------
+        # 0b. ENDPOINTS API DÉDIÉS PLUGINS IDE (VS CODE, INTELLIJ, PYCHARM, CLI)
+        # ----------------------------------------------------------------------
+        if route == "/api/ide/scan":
+            t0 = time.time()
+            code = str(body.get("code", ""))
+            hint = str(body.get("language", "auto"))
+            fname = str(body.get("filename", "fichier"))
+            if not code.strip():
+                self._send_json({"error": "Code vide."}, status=HTTPStatus.BAD_REQUEST)
+                return
+            lang = detect_language(code, hint)
+            flaws = scan_multilang_flaws(code, lang)
+            exec_res = execute_multilang_code(code, lang)
+            STORE.log_activity(
+                module="Plugin IDE (Scan)",
+                language=lang,
+                title=f"IDE Scan {Path(fname).name} ({len(flaws)} alerte(s))",
+                status="OK" if (exec_res["passed"] and not flaws) else "ALERTES",
+                duration_sec=time.time() - t0,
+            )
+            self._send_json({"ok": True, "language": lang, "flaws": flaws, "execution": exec_res})
+            return
+
+        if route == "/api/ide/fix":
+            code = str(body.get("code", ""))
+            hint = str(body.get("language", "auto"))
+            fname = str(body.get("filename", "fichier"))
+            include_wolof = bool(body.get("include_wolof", False))
+            if not code.strip():
+                self._send_json({"error": "Code vide."}, status=HTTPStatus.BAD_REQUEST)
+                return
+            res = repair_multilang_code(
+                LLM,
+                code,
+                hint,
+                user_goal=f"Corrige tous les bugs et failles OWASP du fichier IDE '{Path(fname).name}'.",
+                include_wolof=include_wolof,
+            )
+            STORE.log_activity(
+                module="Plugin IDE (Fix)",
+                language=res["language"],
+                title=f"IDE Fix {Path(fname).name} ({res['provider']})",
+                status="OK" if res["after"]["execution"]["passed"] else "A_VERIFIER",
+                duration_sec=res["duration_sec"],
+            )
+            self._send_json(
+                {
+                    "ok": True,
+                    "language": res["language"],
+                    "provider": res["provider"],
+                    "before_passed": res["before"]["execution"]["passed"],
+                    "before_output": res["before"]["execution"]["output"],
+                    "before_flaws": res["before"]["flaws"],
+                    "fixed_code": res["fixed_code"],
+                    "after_passed": res["after"]["execution"]["passed"],
+                    "after_output": res["after"]["execution"]["output"],
+                    "after_flaws": res["after"]["flaws"],
+                    "diff": res["diff"],
+                    "explanation": res["explanation"],
+                }
+            )
             return
 
         # ----------------------------------------------------------------------
