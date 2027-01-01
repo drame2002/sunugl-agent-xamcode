@@ -24,8 +24,7 @@ OFFLINE_PLAYBOOKS: dict[str, dict[str, Any]] = {
         "patches": [
             {
                 "filepath": "tontine.py",
-                "old_code": '''    # BUG 1 : Validation appliquée avant nettoyage de +221 / espaces / tirets, et oubli du préfixe 75
-    if not re.match(r"^(77|78|76|70)\\d{7}$", telephone):
+                "old_code": '''    if not re.match(r"^(77|78|76|70)\\d{7}$", telephone):
         raise ValueError(f"Numéro sénégalais invalide : {telephone}")
     return "+221" + telephone''',
                 "new_code": '''    nettoye = re.sub(r"[\\s\\-]", "", str(telephone))
@@ -43,9 +42,7 @@ OFFLINE_PLAYBOOKS: dict[str, dict[str, Any]] = {
             },
             {
                 "filepath": "tontine.py",
-                "old_code": '''    # BUG 2 : Oubli de vérifier si transaction_id est déjà dans caisse["transactions_traitees"] !
-    # BUG 3 : Multiplication directe par frais_pourcent (1.0 = 100%) au lieu de frais_pourcent / 100
-    frais = round(montant_fcfa * frais_pourcent)
+                "old_code": '''    frais = round(montant_fcfa * frais_pourcent)
     montant_net = montant_fcfa - frais''',
                 "new_code": '''    if transaction_id in caisse["transactions_traitees"]:
         return {"status": "deja_traite", "solde": caisse["solde"]}
@@ -56,8 +53,7 @@ OFFLINE_PLAYBOOKS: dict[str, dict[str, Any]] = {
             },
             {
                 "filepath": "tontine.py",
-                "old_code": '''    # BUG 4 : Crash ZeroDivisionError si la liste membres_actifs est vide
-    return solde_total // len(membres_actifs)''',
+                "old_code": '''    return solde_total // len(membres_actifs)''',
                 "new_code": '''    if not membres_actifs:
         return 0
     return solde_total // len(membres_actifs)''',
@@ -97,9 +93,7 @@ OFFLINE_PLAYBOOKS: dict[str, dict[str, Any]] = {
         "patches": [
             {
                 "filepath": "notes_lmd.py",
-                "old_code": '''    # BUG 1 (Sécurité & Crash local) : Concaténation f-string SQL !
-    # Plante avec OperationalError sur les noms sénégalais comme "N'Diaye" et vulnérable à l'Injection SQL !
-    sql = f"SELECT matricule, prenom, nom, filiere FROM etudiants WHERE LOWER(nom) = LOWER('{nom_famille}')"
+                "old_code": '''    sql = f"SELECT matricule, prenom, nom, filiere FROM etudiants WHERE LOWER(nom) = LOWER('{nom_famille}')"
     cur = conn.execute(sql)''',
                 "new_code": '''    sql = "SELECT matricule, prenom, nom, filiere FROM etudiants WHERE LOWER(nom) = LOWER(?)"
     cur = conn.execute(sql, (nom_famille,))''',
@@ -107,8 +101,7 @@ OFFLINE_PLAYBOOKS: dict[str, dict[str, Any]] = {
             },
             {
                 "filepath": "notes_lmd.py",
-                "old_code": '''    # BUG 2 : Moyenne arithmétique simple qui ignore totalement le poids des crédits LMD !
-    moyenne = sum(ue["note"] for ue in ues) / len(ues)
+                "old_code": '''    moyenne = sum(ue["note"] for ue in ues) / len(ues)
     return round(moyenne, 2)''',
                 "new_code": '''    total_credits = sum(ue.get("credits", 0) for ue in ues)
     if total_credits <= 0:
@@ -148,8 +141,7 @@ OFFLINE_PLAYBOOKS: dict[str, dict[str, Any]] = {
         "patches": [
             {
                 "filepath": "billetterie.py",
-                "old_code": '''    # BUG 1 : Oubli de la valeur absolue abs() pour les trajets retour (ex: Zone 3 AIBD -> Zone 1 Dakar)
-    frontieres = zone_arrivee - zone_depart''',
+                "old_code": '''    frontieres = zone_arrivee - zone_depart''',
                 "new_code": '''    frontieres = abs(zone_arrivee - zone_depart)''',
                 "explanation": "Utilisation de abs() pour garantir la symétrie tarifaire aller/retour entre zones TER.",
             },
@@ -159,7 +151,7 @@ OFFLINE_PLAYBOOKS: dict[str, dict[str, Any]] = {
     passager: str,
     zone_depart: int,
     zone_arrivee: int,
-    bagages: list[str] = [],  # BUG 2 : Argument par défaut mutable partagé entre tous les appels !
+    bagages: list[str] = [],
 ) -> dict:
     """Crée un billet TER avec un sac cabine offert par défaut."""
     bagages.append("Sac cabine standard")''',
