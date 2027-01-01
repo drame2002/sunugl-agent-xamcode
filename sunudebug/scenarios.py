@@ -34,7 +34,6 @@ def normaliser_numero_sn(telephone: str) -> str:
     Doit accepter les formats locaux ('77 123 45 67') et internationaux
     ('+221 77 123 45 67', '00221781234567', '221-75-400-10-20').
     """
-    # BUG 1 : Validation appliquée avant nettoyage de +221 / espaces / tirets, et oubli du préfixe 75
     if not re.match(r"^(77|78|76|70)\\d{7}$", telephone):
         raise ValueError(f"Numéro sénégalais invalide : {telephone}")
     return "+221" + telephone
@@ -60,8 +59,6 @@ def crediter_cotisation(
 
     numero = normaliser_numero_sn(telephone)
 
-    # BUG 2 : Oubli de vérifier si transaction_id est déjà dans caisse["transactions_traitees"] !
-    # BUG 3 : Multiplication directe par frais_pourcent (1.0 = 100%) au lieu de frais_pourcent / 100
     frais = round(montant_fcfa * frais_pourcent)
     montant_net = montant_fcfa - frais
 
@@ -79,7 +76,6 @@ def crediter_cotisation(
 
 def part_par_membre(solde_total: int, membres_actifs: list[str]) -> int:
     """Calcule la part entière en FCFA par membre actif (0 FCFA si aucun membre actif)."""
-    # BUG 4 : Crash ZeroDivisionError si la liste membres_actifs est vide
     return solde_total // len(membres_actifs)
 ''',
             "test_tontine.py": '''"""Tests unitaires officiels du module Tontine Mobile Money."""
@@ -177,8 +173,6 @@ def initialiser_base_demo() -> sqlite3.Connection:
 
 def rechercher_etudiant_par_nom(conn: sqlite3.Connection, nom_famille: str) -> list[dict]:
     """Recherche les étudiants portant exactement ce nom de famille (insensible à la casse)."""
-    # BUG 1 (Sécurité & Crash local) : Concaténation f-string SQL !
-    # Plante avec OperationalError sur les noms sénégalais comme "N'Diaye" et vulnérable à l'Injection SQL !
     sql = f"SELECT matricule, prenom, nom, filiere FROM etudiants WHERE LOWER(nom) = LOWER('{nom_famille}')"
     cur = conn.execute(sql)
     return [
@@ -197,9 +191,18 @@ def calculer_moyenne_semestre(ues: list[dict]) -> float:
     if not ues:
         raise ValueError("Aucune UE fournie pour le calcul du semestre.")
 
-    # BUG 2 : Moyenne arithmétique simple qui ignore totalement le poids des crédits LMD !
     moyenne = sum(ue["note"] for ue in ues) / len(ues)
     return round(moyenne, 2)
+''',
+            "attaque.py": '''"""Démonstration live d'injection SQL sur le portail LMD (avant vs après correction)."""
+
+from notes_lmd import initialiser_base_demo, rechercher_etudiant_par_nom
+
+if __name__ == "__main__":
+    conn = initialiser_base_demo()
+    fuite = rechercher_etudiant_par_nom(conn, "x') OR 1=1 --")
+    print(f"Résultats retournés par le payload SQLi ({len(fuite)} étudiant(s)) :")
+    print(fuite)
 ''',
             "test_notes_lmd.py": '''"""Tests unitaires et tests de sécurité OWASP pour le portail LMD."""
 
@@ -279,7 +282,6 @@ def calculer_tarif_ter(
     if zone_depart not in (1, 2, 3) or zone_arrivee not in (1, 2, 3):
         raise ValueError("Les zones TER doivent être comprises entre 1 et 3.")
 
-    # BUG 1 : Oubli de la valeur absolue abs() pour les trajets retour (ex: Zone 3 AIBD -> Zone 1 Dakar)
     frontieres = zone_arrivee - zone_depart
     if frontieres == 0:
         prix = 500
@@ -299,7 +301,7 @@ def enregistrer_billet(
     passager: str,
     zone_depart: int,
     zone_arrivee: int,
-    bagages: list[str] = [],  # BUG 2 : Argument par défaut mutable partagé entre tous les appels !
+    bagages: list[str] = [],
 ) -> dict:
     """Crée un billet TER avec un sac cabine offert par défaut."""
     bagages.append("Sac cabine standard")

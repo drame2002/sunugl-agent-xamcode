@@ -342,6 +342,24 @@ class WorkspaceToolbox:
         }
 
     # ------------------------------------------------------------------
+    # Outil 5b : Écrire un NOUVEAU fichier de test unitaire (mode TDD Défi Jury)
+    # ------------------------------------------------------------------
+    def write_test_file(self, filename: str, content: str) -> dict[str, Any]:
+        """Permet à l'agent de créer un nouveau fichier test_*.py pour prouver un bug avant de le corriger."""
+        path = self._resolve_safe_path(filename)
+        if not path.name.startswith("test_") or path.suffix != ".py" or path.exists():
+            return {
+                "success": False,
+                "error": "Seul un nouveau fichier test_*.py (qui n'existe pas encore) est autorisé.",
+            }
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content.replace("\r\n", "\n"), encoding="utf-8")
+        return {
+            "success": True,
+            "filepath": path.relative_to(self.workspace_root).as_posix(),
+        }
+
+    # ------------------------------------------------------------------
     # Outil 6 : Scanner statique AST & Sécurité OWASP
     # ------------------------------------------------------------------
     def scan_security_and_quality(self, subpath: str = ".") -> dict[str, Any]:
@@ -774,6 +792,28 @@ TOOLS_SCHEMA: list[dict[str, Any]] = [
                 },
             },
             "required": ["filepath", "old_code", "new_code", "explanation"],
+        },
+    },
+    {
+        "type": "function",
+        "name": "write_test_file",
+        "description": (
+            "Crée un NOUVEAU fichier de test unitaire (test_*.py uniquement, sans jamais écraser un test existant) "
+            "pour reproduire et prouver un bug avant d'appliquer le correctif (méthodologie TDD)."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "filename": {
+                    "type": "string",
+                    "description": "Nom du nouveau fichier de test (doit commencer par test_ et finir par .py).",
+                },
+                "content": {
+                    "type": "string",
+                    "description": "Contenu complet du fichier de tests unitaires unittest.",
+                },
+            },
+            "required": ["filename", "content"],
         },
     },
     {

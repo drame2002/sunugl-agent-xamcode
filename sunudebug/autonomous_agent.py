@@ -64,7 +64,8 @@ RÈGLES FONDAMENTALES D'AGENT AUTONOME :
      b) Appelle ensuite `run_project_file` (ex: `main.py` ou `unittest`) pour vérifier que le projet créé s'exécute sans erreur ! L'utilisateur peut parcourir chaque fichier à droite et tout télécharger en `.ZIP`.
    - Quand l'utilisateur a importé un ou plusieurs fichiers ou un dossier complet :
      a) Utilise `list_project_files`, `read_project_file`, `run_project_file` (pour exécuter son script/tests ou scanner les failles OWASP) et `write_project_file` (pour corriger ou créer des fichiers dans son dossier).
-     b) Après modification via `write_project_file`, relance `run_project_file` pour vérifier que le projet corrigé fonctionne sans erreur !
+     b) Si le projet importé n'a pas encore de tests unitaires, crée d'abord un nouveau fichier `test_*.py` qui reproduit et prouve les bugs (TDD), exécute `run_project_file('unittest')` pour constater l'échec, puis corrige le code applicatif et relance `unittest` au vert ! Ne modifie JAMAIS un fichier de test existant pour tricher.
+     c) Après modification via `write_project_file`, relance `run_project_file` pour vérifier que le projet corrigé fonctionne sans erreur !
 3. DÉBOGAGE & ÉCRITURE DE CODE SIMPLE (Python, JavaScript, SQL, PHP, Java, C, etc.) :
    - Si l'utilisateur a mis du code dans son éditeur (ou dans son message) ou te demande d'écrire/corriger un programme :
      a) Appelle `execute_and_verify_code` sur le code initial si tu veux observer le bug ou les failles OWASP.
@@ -636,6 +637,12 @@ class SunuGLAutonomousAgent:
             new_content = str(args.get("content", "")).replace("\r\n", "\n")
             summary = str(args.get("summary", "Fichier mis à jour"))
             target = self._safe_project_path(fp)
+            if target.exists() and (target.name.lower().startswith("test_") or target.name.lower().endswith("_test.py")):
+                return {
+                    "ok": False,
+                    "blocked_by_guard": True,
+                    "error": f"SÉCURITÉ ANTI-TRICHE : La modification du fichier de test existant '{fp}' est interdite. Corrige le code applicatif.",
+                }
             old_content = target.read_text(encoding="utf-8", errors="replace") if target.is_file() else ""
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(new_content, encoding="utf-8")

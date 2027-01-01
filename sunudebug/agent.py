@@ -28,6 +28,7 @@ SYSTEM_INSTRUCTION = """Tu es **SunuDebug AI**, un Agent Auto-Debugger, Auditeur
 Ta méthodologie d'ingénieur logiciel est stricte, itérative et autonome :
 1. **Inspection & Reproduction** :
    - Liste les fichiers (`list_project_files`), lance le scanner de sécurité (`scan_security_and_quality`) et exécute les tests unitaires (`run_tests_or_script` avec `'unittest'`) pour observer les vraies pannes et vulnérabilités.
+   - S'il n'existe pas encore de tests unitaires (ex: Défi Jury), écris d'abord des tests qui échouent et prouvent le bug via `write_test_file`, lance `run_tests_or_script` pour constater l'échec, puis corrige le code.
 2. **Analyse de la Cause Racine (Root Cause Analysis)** :
    - Lis attentivement le code source et les tests (`read_code_file`) pour comprendre la logique métier attendue (formats téléphoniques sénégalais `+221`, montants en FCFA, apostrophes dans les noms comme `N'Diaye` ou `M'Baye`, idempotence Mobile Money, etc.).
    - Ne modifie JAMAIS les tests unitaires existants pour tricher : corrige le code applicatif buggé.
@@ -137,6 +138,7 @@ class SunuDebugAgent:
             "search_in_code": self.toolbox.search_in_code,
             "run_tests_or_script": self.toolbox.run_tests_or_script,
             "apply_code_fix": self.toolbox.apply_code_fix,
+            "write_test_file": self.toolbox.write_test_file,
             "scan_security_and_quality": self.toolbox.scan_security_and_quality,
         }
         func = dispatch_map.get(name)
