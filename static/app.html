@@ -836,18 +836,19 @@
           <div class="mono" style="font-size:10.5px;color:var(--cyan);">INTÉGRATION DIRECTE DANS VOTRE ÉDITEUR</div>
           <h2 style="font-size:19px;font-weight:700;">Sunu Agent pour VS Code &amp; IntelliJ</h2>
         </div>
-        <div style="display:flex;gap:8px;">
-          <a href="/api/ide/plugins.zip" class="btn btn-agent" style="height:34px;font-size:12px;">Télécharger Plugins (.ZIP)</a>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <a href="/api/ide/sunu-agent.vsix" class="btn btn-agent" style="height:34px;font-size:12px;">VS Code (.vsix)</a>
+          <a href="/api/ide/plugins.zip" class="btn btn-ghost" style="height:34px;font-size:12px;">Pack Complet (.ZIP)</a>
           <button class="btn btn-ghost" style="height:34px;font-size:12px;" onclick="document.getElementById('ideModal').style.display='none'">Fermer</button>
         </div>
       </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;">
         <div style="background:var(--surface-2);padding:14px;border-radius:12px;border:1px solid var(--border);">
-          <div class="mono" style="font-size:10.5px;color:var(--cyan);margin-bottom:4px;">VISUAL STUDIO CODE</div>
-          <div style="font-weight:700;margin-bottom:6px;">Extension Native (.vsix)</div>
+          <div class="mono" style="font-size:10.5px;color:var(--cyan);margin-bottom:4px;">VISUAL STUDIO CODE (1 CLIC)</div>
+          <div style="font-weight:700;margin-bottom:6px;">Installeur auto ou .vsix direct</div>
           <p style="font-size:12.5px;color:var(--muted);line-height:1.55;">
-            1. Décompressez le ZIP puis dans VS Code : <em>Extensions → <code>...</code> → Install from VSIX...</em> → choisissez <code>SunuAgent_VSCode_1.0.0.vsix</code>.<br/>
-            2. Clic droit dans n'importe quel fichier → <strong>Sunu Agent: Corriger le fichier actif</strong> (soulignement rouge OWASP + Ctrl+Z).
+            <strong>Option A (1 double-clic) :</strong> Téléchargez le Pack <code>.ZIP</code> et double-cliquez sur <code>INSTALLER_VSCODE.bat</code>.<br/>
+            <strong>Option B :</strong> Téléchargez <code>.vsix</code> → dans VS Code : <em>Extensions → <code>...</code> → Install from VSIX...</em>
           </p>
         </div>
         <div style="background:var(--surface-2);padding:14px;border-radius:12px;border:1px solid var(--border);">

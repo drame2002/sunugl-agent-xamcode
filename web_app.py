@@ -254,6 +254,22 @@ class SunuGLHTTPHandler(BaseHTTPRequestHandler):
             self._send_html_file(site_html)
             return
 
+        if route == "/api/ide/sunu-agent.vsix":
+            vsix_path = BASE_DIR / "ide-plugins" / "SunuAgent_VSCode_1.0.0.vsix"
+            if not vsix_path.is_file():
+                self._send_json({"error": "Fichier .vsix introuvable."}, status=HTTPStatus.NOT_FOUND)
+                return
+            zbytes = vsix_path.read_bytes()
+            self.close_connection = True
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "application/octet-stream")
+            self.send_header("Content-Disposition", 'attachment; filename="SunuAgent_VSCode_1.0.0.vsix"')
+            self.send_header("Content-Length", str(len(zbytes)))
+            self.send_header("Connection", "close")
+            self.end_headers()
+            self.wfile.write(zbytes)
+            return
+
         if route == "/api/ide/plugins.zip":
             ide_dir = BASE_DIR / "ide-plugins"
             if not ide_dir.is_dir():
